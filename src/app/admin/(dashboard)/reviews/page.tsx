@@ -89,7 +89,7 @@ export default async function AdminReviewsPage() {
                   </Badge>
                 </button>
               </form>
-              <form action={deleteReview}>
+              <form data-owner-only action={deleteReview}>
                 <input type="hidden" name="id" value={r.id} />
                 <ConfirmButton variant="ghost" size="icon" message="Xóa cảm nhận này?" aria-label="Xóa">
                   <Trash2 className="size-4" />

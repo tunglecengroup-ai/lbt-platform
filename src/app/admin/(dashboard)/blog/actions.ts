@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 import { publishTime } from "@/lib/blog-time";
@@ -41,7 +41,7 @@ function refresh(id?: string, path?: string) {
 }
 
 export async function createPost(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("createPost", form);
   const title = str(form, "title");
   if (!title) return;
   const kind = str(form, "kind") === "page" ? "page" : "post";
@@ -56,7 +56,7 @@ export async function createPost(form: FormData) {
 }
 
 export async function updatePost(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("updatePost", form);
   const id = str(form, "id");
   const kind = str(form, "kind") === "page" ? "page" : "post";
   const slug = slugify(str(form, "slug") || str(form, "title"));
@@ -80,7 +80,7 @@ export async function updatePost(form: FormData) {
 }
 
 export async function deletePost(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deletePost", form);
   await createAdminSupabase().from("posts").delete().eq("id", str(form, "id"));
   refresh();
   redirect("/admin/blog");
@@ -91,7 +91,7 @@ export async function deletePost(form: FormData) {
  * Ô giờ để trống: bài đã có giờ hẹn (lịch tuần của blog-auto) thì giữ giờ hẹn, không thì đăng ngay.
  */
 export async function approveFromList(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("approveFromList", form);
   const id = str(form, "id");
   const db = createAdminSupabase();
   const { data: post } = await db.from("posts").select("id, kind, slug, content_html, published_at").eq("id", id).single();
@@ -115,7 +115,7 @@ export async function approveFromList(form: FormData) {
 
 /** Đổi giờ hẹn / gỡ bài về nháp ngay ở danh sách */
 export async function reschedulePost(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("reschedulePost", form);
   const id = str(form, "id");
   const db = createAdminSupabase();
   const { data: post } = await db.from("posts").select("id, kind, slug, published_at").eq("id", id).single();

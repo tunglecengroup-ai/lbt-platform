@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createOrder, fulfillOrder } from "@/lib/orders";
 import { CHANNELS, type Channel } from "@/lib/channels";
@@ -17,7 +17,7 @@ const refresh = (id?: string) => {
 
 /** Admin xác nhận tay (khách chuyển sai nội dung, chuyển tiền mặt…) — mở khóa / gói cho khách */
 export async function markOrderPaid(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("markOrderPaid", form);
   const id = str(form, "id");
   await fulfillOrder(id, "manual", "admin");
   refresh(id);
@@ -25,7 +25,7 @@ export async function markOrderPaid(form: FormData) {
 }
 
 export async function cancelOrder(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("cancelOrder", form);
   const id = str(form, "id");
   await createAdminSupabase().from("orders").update({ status: "cancelled" }).eq("id", id).eq("status", "pending");
   refresh(id);
@@ -33,7 +33,7 @@ export async function cancelOrder(form: FormData) {
 
 /** Sửa thông tin đơn (khách, số tiền, kênh nguồn, ghi chú, trạng thái hủy/hoàn tiền/chờ) */
 export async function updateOrder(form: FormData) {
-  await assertAdmin();
+  const actor = await assertAdmin("updateOrder", form);
   const id = str(form, "id");
   const channel = str(form, "channel");
   const status = str(form, "status");
@@ -47,6 +47,7 @@ export async function updateOrder(form: FormData) {
     utm_content: str(form, "utm_content") || null,
     admin_note: str(form, "admin_note") || null,
   };
+  if (actor.role === "staff") delete patch.amount_vnd; // nhân viên không sửa số tiền đơn
   // "Đã thanh toán" phải đi qua nút Xác nhận (để mở khóa cho khách); ở đây chỉ đổi giữa chờ / hủy / hoàn tiền
   if (["pending", "cancelled", "refunded"].includes(status)) patch.status = status;
   const { error } = await createAdminSupabase().from("orders").update(patch).eq("id", id);
@@ -56,7 +57,7 @@ export async function updateOrder(form: FormData) {
 
 /** Xóa hẳn đơn (không thu hồi khóa đã mở — vào trang Học viên để khóa quyền nếu cần) */
 export async function deleteOrder(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteOrder", form);
   const id = str(form, "id");
   const { error } = await createAdminSupabase().from("orders").delete().eq("id", id);
   if (error) throw new Error(error.message);
@@ -68,7 +69,7 @@ export type NewOrderState = { error?: string };
 
 /** Tạo đơn tay: khách mua qua inbox / chuyển khoản ngoài / tiền mặt. Tích "đã thanh toán" thì mở khóa luôn. */
 export async function adminCreateOrder(_prev: NewOrderState, form: FormData): Promise<NewOrderState> {
-  await assertAdmin();
+  const actor = await assertAdmin("adminCreateOrder", form);
   const name = str(form, "customer_name");
   const email = str(form, "customer_email").toLowerCase();
   const phone = str(form, "customer_phone");
@@ -84,7 +85,8 @@ export async function adminCreateOrder(_prev: NewOrderState, form: FormData): Pr
     : await db.from("courses").select("id, title, price_vnd").eq("id", itemId).maybeSingle();
   if (!it) return { error: "Không tìm thấy khóa học / gói" };
   const title = "title" in it ? (it.title as string) : (it.name as string);
-  const amount = str(form, "amount") ? money(form, "amount") : (it.price_vnd as number);
+  // Nhân viên tạo đơn: luôn theo giá niêm yết, không tự đặt giá
+  const amount = actor.role !== "staff" && str(form, "amount") ? money(form, "amount") : (it.price_vnd as number);
   const channel = str(form, "channel") as Channel;
 
   const order = await createOrder({

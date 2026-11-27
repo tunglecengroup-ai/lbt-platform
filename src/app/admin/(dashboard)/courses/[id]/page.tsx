@@ -126,7 +126,7 @@ export default async function CourseEditPage({ params }: PageProps<"/admin/cours
                     <input name="title" defaultValue={ch.title} aria-label="Tên chương" className={`${inputClass} font-semibold`} />
                     <SaveButton variant="outline" size="sm">Lưu</SaveButton>
                   </form>
-                  <form action={deleteChapter}>
+                  <form data-owner-only action={deleteChapter}>
                     <input type="hidden" name="id" value={ch.id} />
                     <input type="hidden" name="course_id" value={c.id} />
                     <ConfirmButton message={`Xóa chương "${ch.title}" và toàn bộ bài trong chương?`} variant="ghost" size="sm" aria-label="Xóa chương (kèm toàn bộ bài)">
@@ -172,7 +172,7 @@ export default async function CourseEditPage({ params }: PageProps<"/admin/cours
                           </label>
                           <div className="flex justify-end gap-2 sm:col-span-2">
                             <SaveButton size="sm">Lưu bài</SaveButton>
-                            <ConfirmButton message={`Xóa bài "${l.title}"?`} size="sm" variant="ghost" formAction={deleteLesson} className="text-danger">Xóa bài</ConfirmButton>
+                            <ConfirmButton data-owner-only message={`Xóa bài "${l.title}"?`} size="sm" variant="ghost" formAction={deleteLesson} className="text-danger">Xóa bài</ConfirmButton>
                           </div>
                         </form>
                       </div>
@@ -196,7 +196,7 @@ export default async function CourseEditPage({ params }: PageProps<"/admin/cours
           </form>
         </div>
 
-        <form action={deleteCourse} className="mt-12 border-t pt-6">
+        <form data-owner-only action={deleteCourse} className="mt-12 border-t pt-6">
           <input type="hidden" name="id" value={c.id} />
           <ConfirmButton message={`XÓA VĨNH VIỄN khóa "${c.title}"? Học viên sẽ mất quyền học. Không hoàn tác được.`} variant="ghost" className="text-danger">
             <Trash2 className="size-4" /> Xóa khóa học này

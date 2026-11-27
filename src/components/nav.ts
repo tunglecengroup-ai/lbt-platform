@@ -14,6 +14,8 @@ import {
   Radar,
   Send,
   MessageCircle,
+  UserCog,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,6 +24,8 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   badge?: string;
+  /** Chỉ chủ thấy (nhân viên không thấy mục này) */
+  ownerOnly?: boolean;
 };
 
 export const navItems: NavItem[] = [
@@ -39,5 +43,7 @@ export const navItems: NavItem[] = [
   { href: "/admin/reviews", label: "Cảm nhận học viên", icon: MessageSquareQuote },
   { href: "/admin/automation", label: "Automation", icon: Zap },
   { href: "/admin/zalo", label: "Kênh Zalo", icon: MessageCircle },
-  { href: "/admin/api", label: "API kết nối", icon: Plug },
+  { href: "/admin/api", label: "API kết nối", icon: Plug, ownerOnly: true },
+  { href: "/admin/nhan-vien", label: "Nhân viên", icon: UserCog, ownerOnly: true },
+  { href: "/admin/nhat-ky", label: "Nhật ký nhân viên", icon: ScrollText, ownerOnly: true },
 ];

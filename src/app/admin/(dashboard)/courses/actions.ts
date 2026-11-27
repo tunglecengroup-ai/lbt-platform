@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 import { MAX_ACCESS_DAYS } from "@/lib/orders";
@@ -35,13 +35,13 @@ function refresh(courseId?: string) {
 }
 
 export async function createCourse(form: FormData) {
-  await assertAdmin();
+  const actor = await assertAdmin("createCourse", form);
   const title = str(form, "title");
   if (!title) return;
   const db = createAdminSupabase();
   const { data, error } = await db
     .from("courses")
-    .insert({ title, slug: slugify(str(form, "slug") || title), price_vnd: int(form, "price") ?? 0, access_days: MAX_ACCESS_DAYS, is_published: false })
+    .insert({ title, slug: slugify(str(form, "slug") || title), price_vnd: actor.role === "staff" ? 0 : int(form, "price") ?? 0, access_days: MAX_ACCESS_DAYS, is_published: false })
     .select("id")
     .single();
   if (error) throw new Error(error.code === "23505" ? "Đường dẫn (slug) đã tồn tại" : error.message);
@@ -50,40 +50,46 @@ export async function createCourse(form: FormData) {
 }
 
 export async function updateCourse(form: FormData) {
-  await assertAdmin();
+  const actor = await assertAdmin("updateCourse", form);
   const id = str(form, "id");
   const outcomes = str(form, "outcomes").split("\n").map((s) => s.trim()).filter(Boolean);
-  const { error } = await createAdminSupabase()
-    .from("courses")
-    .update({
-      title: str(form, "title"),
-      slug: slugify(str(form, "slug")),
-      subtitle: optStr(form, "subtitle"),
-      description: optStr(form, "description"),
-      cover_url: optStr(form, "cover_url"),
-      price_vnd: int(form, "price") ?? 0,
-      compare_price_vnd: int(form, "compare_price"),
-      access_days: Math.min(int(form, "access_days") || MAX_ACCESS_DAYS, MAX_ACCESS_DAYS),
-      gr_campaign_id: optStr(form, "gr_campaign_id"),
-      position: int(form, "position") ?? 0,
-      is_published: form.get("is_published") === "on",
-      trial_featured: form.get("trial_featured") === "on",
-      outcomes,
-    })
-    .eq("id", id);
+  const db = createAdminSupabase();
+  const row: Record<string, unknown> = {
+    title: str(form, "title"),
+    slug: slugify(str(form, "slug")),
+    subtitle: optStr(form, "subtitle"),
+    description: optStr(form, "description"),
+    cover_url: optStr(form, "cover_url"),
+    price_vnd: int(form, "price") ?? 0,
+    compare_price_vnd: int(form, "compare_price"),
+    access_days: Math.min(int(form, "access_days") || MAX_ACCESS_DAYS, MAX_ACCESS_DAYS),
+    gr_campaign_id: optStr(form, "gr_campaign_id"),
+    position: int(form, "position") ?? 0,
+    is_published: form.get("is_published") === "on",
+    trial_featured: form.get("trial_featured") === "on",
+    outcomes,
+  };
+  // Nhân viên không được sửa giá; cũng không được mở bán khóa đang 0đ (chưa có giá do chủ đặt)
+  if (actor.role === "staff") {
+    delete row.price_vnd;
+    delete row.compare_price_vnd;
+    const { data: cur } = await db.from("courses").select("price_vnd, is_published").eq("id", id).maybeSingle();
+    if (cur && !cur.is_published && !cur.price_vnd) row.is_published = false;
+  }
+  const { error } = await db.from("courses").update(row).eq("id", id);
   if (error) throw new Error(error.message);
   refresh(id);
 }
 
 export async function deleteCourse(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteCourse", form);
   await createAdminSupabase().from("courses").delete().eq("id", str(form, "id"));
   refresh();
   redirect("/admin/courses");
 }
 
 export async function addChapter(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("addChapter", form);
   const courseId = str(form, "course_id");
   const db = createAdminSupabase();
   const { count } = await db.from("chapters").select("id", { count: "exact", head: true }).eq("course_id", courseId);
@@ -92,7 +98,7 @@ export async function addChapter(form: FormData) {
 }
 
 export async function updateChapter(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("updateChapter", form);
   await createAdminSupabase()
     .from("chapters")
     .update({ title: str(form, "title"), position: int(form, "position") ?? 0 })
@@ -101,13 +107,13 @@ export async function updateChapter(form: FormData) {
 }
 
 export async function deleteChapter(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteChapter", form);
   await createAdminSupabase().from("chapters").delete().eq("id", str(form, "id"));
   refresh(str(form, "course_id"));
 }
 
 export async function addLesson(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("addLesson", form);
   const courseId = str(form, "course_id");
   const chapterId = str(form, "chapter_id");
   const db = createAdminSupabase();
@@ -122,7 +128,7 @@ export async function addLesson(form: FormData) {
 }
 
 export async function updateLesson(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("updateLesson", form);
   const courseId = str(form, "course_id");
   const lessonId = str(form, "id");
   const db = createAdminSupabase();
@@ -152,14 +158,14 @@ export async function updateLesson(form: FormData) {
 }
 
 export async function deleteLesson(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteLesson", form);
   await createAdminSupabase().from("lessons").delete().eq("id", str(form, "id"));
   refresh(str(form, "course_id"));
 }
 
 /** Tải ảnh bìa khóa học từ máy lên kho ảnh công khai (Supabase Storage, bucket social-media/courses/) — trả link ảnh */
 export async function uploadCourseCover(form: FormData): Promise<{ url?: string; error?: string }> {
-  await assertAdmin();
+  await assertAdmin("uploadCourseCover", form);
   const courseId = str(form, "course_id");
   const f = form.get("file");
   if (!(f instanceof File) || f.size === 0) return { error: "Chưa chọn ảnh" };

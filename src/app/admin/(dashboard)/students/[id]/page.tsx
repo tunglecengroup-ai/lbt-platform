@@ -202,7 +202,7 @@ export default async function StudentDetailPage({ params }: PageProps<"/admin/st
                           <Button type="submit" variant="ghost" size="sm">Mở lại</Button>
                         </form>
                       )}
-                      <form action={deleteEnrollment}>
+                      <form data-owner-only action={deleteEnrollment}>
                         <input type="hidden" name="id" value={c.id} />
                         <ConfirmButton variant="ghost" size="sm" className="text-danger" message={`XÓA HẲN quyền học "${c.title}" của ${profile.email}? Không hoàn tác được.`}>
                           <Trash2 className="size-4" /> Xóa quyền
@@ -394,7 +394,7 @@ export default async function StudentDetailPage({ params }: PageProps<"/admin/st
                 </div>
               </CardHeader>
               <CardContent>
-                <form action={deleteStudent}>
+                <form data-owner-only action={deleteStudent}>
                   <input type="hidden" name="user_id" value={profile.id} />
                   <ConfirmButton variant="outline" className="text-danger w-full" message={`XÓA VĨNH VIỄN học viên ${profile.email} khỏi hệ thống? Không hoàn tác được.`}>
                     <Trash2 className="size-4" /> Xóa học viên này

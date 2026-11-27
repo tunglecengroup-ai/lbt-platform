@@ -9,7 +9,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 /** Dán refresh token của Zalo OA (lấy ở developers.zalo.me → API Explorer / OAuth). Lưu xong thử đổi luôn để kiểm tra. */
 export async function saveRefreshToken(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("saveRefreshToken", form);
   const token = str(form, "refresh_token");
   if (!token) return;
   await createAdminSupabase()
@@ -20,7 +20,7 @@ export async function saveRefreshToken(form: FormData) {
 }
 
 export async function cancelOutbox(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("cancelOutbox", form);
   const db = createAdminSupabase();
   const id = str(form, "id");
   const { data } = await db.from("zalo_outbox").update({ status: "cancelled" }).eq("id", id).in("status", ["pending", "sending"]).select("message_id").maybeSingle();
@@ -29,7 +29,7 @@ export async function cancelOutbox(form: FormData) {
 }
 
 export async function retryOutbox(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("retryOutbox", form);
   await createAdminSupabase().from("zalo_outbox").update({ status: "pending", attempts: 0, error: null }).eq("id", str(form, "id")).eq("status", "failed");
   revalidatePath("/admin/zalo");
 }

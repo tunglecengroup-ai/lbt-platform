@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -12,7 +12,7 @@ function refresh() {
 }
 
 export async function createReview(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("createReview", form);
   const name = str(form, "name");
   const content = str(form, "content");
   if (!name || !content) return;
@@ -31,7 +31,7 @@ export async function createReview(form: FormData) {
 }
 
 export async function toggleFeatured(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("toggleFeatured", form);
   await createAdminSupabase()
     .from("reviews")
     .update({ is_featured: str(form, "featured") !== "true" })
@@ -41,7 +41,7 @@ export async function toggleFeatured(form: FormData) {
 
 /** Ẩn / hiện cảm nhận trên toàn bộ web (ẩn thì vẫn giữ trong Admin) */
 export async function toggleHidden(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("toggleHidden", form);
   await createAdminSupabase()
     .from("reviews")
     .update({ is_hidden: str(form, "hidden") !== "true" })
@@ -50,7 +50,7 @@ export async function toggleHidden(form: FormData) {
 }
 
 export async function deleteReview(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteReview", form);
   await createAdminSupabase().from("reviews").delete().eq("id", str(form, "id"));
   refresh();
 }

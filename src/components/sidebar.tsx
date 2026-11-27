@@ -7,11 +7,11 @@ import { Menu, X, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { navItems } from "@/components/nav";
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ onNavigate, isOwner }: { onNavigate?: () => void; isOwner: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="flex flex-1 flex-col gap-1 px-3">
-      {navItems.map((item) => {
+      {navItems.filter((item) => isOwner || !item.ownerOnly).map((item) => {
         const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
         const Icon = item.icon;
         return (
@@ -55,7 +55,7 @@ function Brand() {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ isOwner, userName }: { isOwner: boolean; userName?: string }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -75,8 +75,9 @@ export function Sidebar() {
       {/* Sidebar desktop */}
       <aside className="bg-card sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r lg:flex">
         <Brand />
-        <NavLinks />
+        <NavLinks isOwner={isOwner} />
         <div className="border-t p-3">
+          {userName && <p className="text-muted-foreground truncate px-3 pb-1 text-xs">Đang đăng nhập: {userName}</p>}
           <a
             href="/api/logout"
             className="text-muted-foreground hover:bg-muted flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium"
@@ -105,7 +106,15 @@ export function Sidebar() {
                 <X className="size-5" />
               </button>
             </div>
-            <NavLinks onNavigate={() => setOpen(false)} />
+            <NavLinks isOwner={isOwner} onNavigate={() => setOpen(false)} />
+            <div className="border-t p-3">
+              <a
+                href="/api/logout"
+                className="text-muted-foreground hover:bg-muted flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium"
+              >
+                <LogOut className="size-[18px]" /> Đăng xuất
+              </a>
+            </div>
           </div>
         </div>
       )}

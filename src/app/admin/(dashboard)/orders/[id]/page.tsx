@@ -167,7 +167,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 </div>
               </CardHeader>
               <CardContent>
-                <form action={deleteOrder}>
+                <form data-owner-only action={deleteOrder}>
                   <input type="hidden" name="id" value={o.id} />
                   <ConfirmButton variant="outline" className="text-danger w-full" message={`XÓA VĨNH VIỄN đơn ${o.code} (${formatVND(o.amount_vnd)}, ${o.customer_email})? Không hoàn tác được.`}>
                     <Trash2 className="size-4" /> Xóa đơn này

@@ -73,7 +73,7 @@ export default async function EditPostPage({ params }: PageProps<"/admin/blog/[i
           </div>
         </form>
 
-        <form action={deletePost} className="mt-10 border-t pt-6">
+        <form data-owner-only action={deletePost} className="mt-10 border-t pt-6">
           <input type="hidden" name="id" value={p.id} />
           <ConfirmButton variant="outline" message="Xóa hẳn bài này?" className="text-danger">
             <Trash2 className="size-4" /> Xóa bài

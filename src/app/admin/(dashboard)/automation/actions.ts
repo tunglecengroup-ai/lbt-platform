@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cleanEmailHtml, fromFriendly } from "@/lib/email-tokens";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { deliverStep } from "@/lib/automation";
 import { isZnsConfigured, normPhone } from "@/lib/zalo";
@@ -15,14 +15,14 @@ function refresh(flowId?: string) {
 }
 
 export async function toggleFlow(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("toggleFlow", form);
   const id = str(form, "id");
   await createAdminSupabase().from("automation_flows").update({ is_active: form.get("active") === "1" }).eq("id", id);
   refresh(id);
 }
 
 export async function saveFlow(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("saveFlow", form);
   const id = str(form, "id");
   await createAdminSupabase()
     .from("automation_flows")
@@ -38,7 +38,7 @@ function toMinutes(value: string, unit: string) {
 }
 
 export async function saveStep(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("saveStep", form);
   const flowId = str(form, "flow_id");
   const row = {
     delay_minutes: toMinutes(str(form, "delay"), str(form, "unit")),
@@ -62,7 +62,7 @@ export async function saveStep(form: FormData) {
 }
 
 export async function deleteStep(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteStep", form);
   await createAdminSupabase().from("automation_steps").delete().eq("id", str(form, "id"));
   refresh(str(form, "flow_id"));
 }
@@ -71,7 +71,7 @@ export type TestState = { message?: string; error?: string };
 
 /** Gửi thử 1 bước tới email bất kỳ (tiêu đề có [THỬ], dữ liệu mẫu) */
 export async function sendTestStep(_prev: TestState, form: FormData): Promise<TestState> {
-  await assertAdmin();
+  await assertAdmin("sendTestStep", form);
   const to = str(form, "to").toLowerCase();
   const { data: step } = await createAdminSupabase()
     .from("automation_steps")
@@ -96,7 +96,7 @@ export async function sendTestStep(_prev: TestState, form: FormData): Promise<Te
 }
 
 export async function removeSuppression(form: FormData) {
-  await assertAdmin();
+  await assertOwner("removeSuppression", form);
   await createAdminSupabase().from("email_suppressions").delete().eq("email", str(form, "email"));
   refresh();
 }

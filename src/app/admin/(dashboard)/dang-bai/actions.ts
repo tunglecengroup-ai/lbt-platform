@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { publishTime } from "@/lib/blog-time";
 import { checkContent, checkFacebook } from "@/lib/social-rules";
@@ -22,7 +22,7 @@ async function getPost(id: string) {
 }
 
 export async function createSocialPost(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("createSocialPost", form);
   const title = str(form, "title");
   if (!title) return;
   const { data, error } = await createAdminSupabase().from("social_posts").insert({ title, channels: ["facebook", "telegram"] }).select("id").single();
@@ -33,7 +33,7 @@ export async function createSocialPost(form: FormData) {
 
 /** Lưu nháp (mọi chỉnh sửa) — bài đã duyệt thì phải hủy trước mới sửa */
 export async function saveSocialPost(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("saveSocialPost", form);
   const post = await getPost(str(form, "id"));
   if (post.status !== "draft") throw new Error("Bài đã duyệt — bấm Hủy đăng rồi mới sửa");
   const media: Media[] = [
@@ -58,7 +58,7 @@ export async function saveSocialPost(form: FormData) {
 
 /** Tải ảnh lên kho công khai (Supabase Storage) và gắn vào bài */
 export async function uploadSocialMedia(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("uploadSocialMedia", form);
   const post = await getPost(str(form, "id"));
   const db = createAdminSupabase();
   const added: Media[] = [];
@@ -80,7 +80,7 @@ export type ApproveState = { errors?: string[]; ok?: boolean };
 
 /** Kiểm tra + duyệt: lỗi nội dung (6 điều cấm, luật fanpage) thì chặn, không thì lên lịch từng kênh */
 export async function approveSocialPost(_prev: ApproveState, form: FormData): Promise<ApproveState> {
-  await assertAdmin();
+  await assertAdmin("approveSocialPost", form);
   const post = await getPost(str(form, "id"));
   if (post.status !== "draft") return { errors: ["Bài đã duyệt rồi"] };
   const errors: string[] = [];
@@ -106,14 +106,14 @@ export async function approveSocialPost(_prev: ApproveState, form: FormData): Pr
 }
 
 export async function cancelSocialPost(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("cancelSocialPost", form);
   await cancelPost(str(form, "id"));
   refresh(str(form, "id"));
 }
 
 /** Đưa bài đã hủy về nháp để sửa và duyệt lại */
 export async function reopenSocialPost(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("reopenSocialPost", form);
   const id = str(form, "id");
   const db = createAdminSupabase();
   await db.from("social_deliveries").delete().eq("post_id", id).in("status", ["cancelled", "failed", "pending"]);
@@ -123,14 +123,14 @@ export async function reopenSocialPost(form: FormData) {
 
 /** Kênh đăng tay: anh bấm "Đã đăng" sau khi đăng xong */
 export async function markManualDone(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("markManualDone", form);
   const id = str(form, "id");
   await createAdminSupabase().from("social_deliveries").update({ status: "sent", done_at: new Date().toISOString(), external_url: str(form, "url") || null }).eq("post_id", id).eq("channel", str(form, "channel"));
   refresh(id);
 }
 
 export async function retryDelivery(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("retryDelivery", form);
   const id = str(form, "id");
   await createAdminSupabase().from("social_deliveries").update({ status: "pending", attempts: 0, run_at: new Date().toISOString(), error: null }).eq("post_id", id).eq("channel", str(form, "channel"));
   await runSocial();
@@ -138,7 +138,7 @@ export async function retryDelivery(form: FormData) {
 }
 
 export async function deleteSocialPost(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteSocialPost", form);
   const id = str(form, "id");
   const post = await getPost(id);
   if (post.status !== "draft" && post.status !== "cancelled") throw new Error("Hủy đăng trước rồi mới xóa");

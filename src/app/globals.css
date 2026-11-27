@@ -187,3 +187,14 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .toast-in { animation: toast-in 0.2s ease-out; }
+
+/* Khu admin — tài khoản nhân viên: ẩn thao tác xóa, khóa ô giá (máy chủ vẫn chặn, đây chỉ là giao diện) */
+[data-staff] [data-owner-only] {
+  display: none !important;
+}
+[data-staff] input[name="price"],
+[data-staff] input[name="compare_price"],
+[data-staff] input[name="amount"] {
+  pointer-events: none;
+  opacity: 0.55;
+}

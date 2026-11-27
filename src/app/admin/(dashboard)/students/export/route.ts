@@ -7,7 +7,7 @@ const d = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateS
 
 /** Xuất danh sách học viên ĐÃ LỌC ra CSV mở bằng Excel (UTF-8 có BOM để giữ dấu tiếng Việt) */
 export async function GET(request: NextRequest) {
-  await assertAdmin();
+  await assertAdmin("exportStudents (tải danh sách học viên)");
   const sp = Object.fromEntries(request.nextUrl.searchParams);
   const { rows } = await loadStudents(parseStudentFilter(sp));
   const lines = [

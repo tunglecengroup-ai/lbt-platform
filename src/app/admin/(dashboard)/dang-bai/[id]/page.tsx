@@ -212,7 +212,7 @@ export default async function SocialPostPage({ params }: PageProps<"/admin/dang-
               </CardContent>
             </Card>
             {(draft || post.status === "cancelled") && (
-              <form action={deleteSocialPost}>
+              <form data-owner-only action={deleteSocialPost}>
                 <input type="hidden" name="id" value={post.id} />
                 <ConfirmButton variant="ghost" size="sm" className="text-danger" message="Xóa hẳn bài này?"><Trash2 className="size-4" /> Xóa bài</ConfirmButton>
               </form>

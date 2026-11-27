@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { grantCourse } from "@/lib/orders";
 import { redirect } from "next/navigation";
@@ -24,7 +24,7 @@ async function loadCourses(ids: string[]) {
  * Mỗi dòng: email, họ tên, số điện thoại (phân tách bằng dấu phẩy, chấm phẩy hoặc Tab).
  */
 export async function importStudents(_prev: ImportState, form: FormData): Promise<ImportState> {
-  await assertAdmin();
+  await assertAdmin("importStudents", form);
   const courses = await loadCourses(form.getAll("course_id").map(String).filter(Boolean));
   if (courses.length === 0) return { errors: ["Chưa chọn khóa học nào"] };
   const lines = String(form.get("rows") ?? "")
@@ -56,20 +56,20 @@ export async function importStudents(_prev: ImportState, form: FormData): Promis
 }
 
 export async function revokeEnrollment(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("revokeEnrollment", form);
   await createAdminSupabase().from("enrollments").update({ status: "expired" }).eq("id", String(form.get("id")));
   revalidatePath("/admin/students", "layout");
 }
 
 export async function restoreEnrollment(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("restoreEnrollment", form);
   await createAdminSupabase().from("enrollments").update({ status: "active" }).eq("id", String(form.get("id")));
   revalidatePath("/admin/students", "layout");
 }
 
 /** Trang chi tiết học viên: tick khóa -> cấp quyền ngay, không cần nhập email */
 export async function addCoursesToStudent(_prev: ImportState, form: FormData): Promise<ImportState> {
-  await assertAdmin();
+  await assertAdmin("addCoursesToStudent", form);
   const userId = String(form.get("user_id"));
   const { data: profile } = await createAdminSupabase()
     .from("profiles")
@@ -98,14 +98,14 @@ export async function addCoursesToStudent(_prev: ImportState, form: FormData): P
 
 /** Xóa hẳn 1 quyền học (khác "Khóa quyền" là tạm khóa, mở lại được) */
 export async function deleteEnrollment(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteEnrollment", form);
   await createAdminSupabase().from("enrollments").delete().eq("id", String(form.get("id")));
   revalidatePath("/admin/students", "layout");
 }
 
 /** Xóa học viên khỏi hệ thống: tài khoản đăng nhập + hồ sơ + quyền học + tiến độ (đơn hàng giữ lại để đối soát) */
 export async function deleteStudent(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteStudent", form);
   const userId = String(form.get("user_id"));
   const { error } = await createAdminSupabase().auth.admin.deleteUser(userId);
   if (error) throw new Error(`Không xóa được tài khoản: ${error.message}`);
@@ -120,7 +120,7 @@ export async function deleteStudent(form: FormData) {
  * Hạn mới ở tương lai thì tự mở lại quyền học (status active).
  */
 export async function updateEnrollmentExpiry(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("updateEnrollmentExpiry", form);
   const id = String(form.get("id") ?? "");
   const db = createAdminSupabase();
   const { data: e } = await db.from("enrollments").select("expires_at").eq("id", id).maybeSingle();

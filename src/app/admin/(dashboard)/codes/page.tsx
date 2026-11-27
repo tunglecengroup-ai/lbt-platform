@@ -111,7 +111,7 @@ export default async function CodesPage({ searchParams }: PageProps<"/admin/code
                       <td className="text-muted-foreground px-4 py-2.5 whitespace-nowrap">{c.expires_at ? formatDate(c.expires_at) : "—"}</td>
                       <td className="text-muted-foreground px-4 py-2.5">{c.note}</td>
                       <td className="px-2 py-1.5 text-right">
-                        <form action={deleteCode}>
+                        <form data-owner-only action={deleteCode}>
                           <input type="hidden" name="id" value={c.id} />
                           <ConfirmButton variant="ghost" size="icon" message={`Xóa mã ${formatCode(c.code)}? Người đã kích hoạt vẫn giữ quyền học.`} aria-label="Xóa mã">
                             <Trash2 className="size-4" />

@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# tai khoan nhan vien (mat khau) - khong dua len git
+/private/

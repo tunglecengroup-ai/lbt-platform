@@ -46,7 +46,7 @@ function BlockEditor({ landingId, block, index, count }: { landingId: string; bl
           <form action={duplicateBlock}>{hidden}
             <Button variant="ghost" size="sm" aria-label="Nhân bản khối"><Copy className="size-4" /></Button>
           </form>
-          <form action={deleteBlock}>{hidden}
+          <form data-owner-only action={deleteBlock}>{hidden}
             <ConfirmButton variant="ghost" size="sm" message={`Xóa khối "${def.label}"?`} aria-label="Xóa khối"><Trash2 className="size-4" /></ConfirmButton>
           </form>
         </div>
@@ -204,7 +204,7 @@ export default async function LandingEditorPage({ params, searchParams }: PagePr
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_published" defaultChecked={landing.is_published} className="size-4" /> Xuất bản (khách xem được)</label>
                   <Button type="submit">Lưu cài đặt</Button>
                 </form>
-                <form action={deleteLanding} className="mt-6 border-t pt-4">
+                <form data-owner-only action={deleteLanding} className="mt-6 border-t pt-4">
                   <input type="hidden" name="id" value={id} />
                   <ConfirmButton variant="ghost" size="sm" className="text-danger" message="Xóa hẳn trang này? Số liệu lượt xem bị xóa theo (đơn hàng vẫn giữ). Không hoàn tác được.">
                     <Trash2 className="size-4" /> Xóa trang

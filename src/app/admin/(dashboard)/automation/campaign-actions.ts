@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 import { segmentRecipients, type Segment } from "@/lib/automation-segments";
@@ -20,7 +20,7 @@ function refresh(id?: string) {
 
 /** Tạo chiến dịch mới (tắt sẵn — soạn bước xong mới bật) */
 export async function createFlow(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("createFlow", form);
   const name = str(form, "name");
   if (!name) return;
   const kind = form.get("kind") === "broadcast" ? "broadcast" : "trigger";
@@ -50,7 +50,7 @@ export async function createFlow(form: FormData) {
 
 /** Cài đặt: tên, mô tả, sự kiện kích hoạt, điều kiện dừng, chỉ áp dụng cho khóa nào, nhóm khách */
 export async function saveFlowSettings(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("saveFlowSettings", form);
   const id = str(form, "id");
   const db = createAdminSupabase();
   const { data: flow } = await db.from("automation_flows").select("kind").eq("id", id).single();
@@ -78,7 +78,7 @@ export async function saveFlowSettings(form: FormData) {
 
 /** Nhân bản chiến dịch cùng các bước — bản sao để tắt */
 export async function duplicateFlow(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("duplicateFlow", form);
   const db = createAdminSupabase();
   const { data: f } = await db.from("automation_flows").select("*").eq("id", str(form, "id")).single();
   if (!f) return;
@@ -104,7 +104,7 @@ export async function duplicateFlow(form: FormData) {
 
 /** Xóa hẳn chiến dịch: các bước, người đang chờ và lịch sử gửi của chiến dịch đi theo */
 export async function deleteFlow(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteFlow", form);
   await createAdminSupabase().from("automation_flows").delete().eq("id", str(form, "id"));
   refresh();
   redirect("/admin/automation");
@@ -112,7 +112,7 @@ export async function deleteFlow(form: FormData) {
 
 /** Đổi thứ tự bước (lên / xuống) */
 export async function moveStep(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("moveStep", form);
   const flowId = str(form, "flow_id");
   const db = createAdminSupabase();
   const { data: steps } = await db.from("automation_steps").select("id, position").eq("flow_id", flowId).order("position");
@@ -129,7 +129,7 @@ export type BroadcastState = { message?: string; error?: string };
 
 /** Chiến dịch theo nhóm: đưa cả nhóm khách vào chuỗi (mỗi người 1 lần), gửi dần theo trần email/ngày */
 export async function startBroadcast(_prev: BroadcastState, form: FormData): Promise<BroadcastState> {
-  await assertAdmin();
+  await assertAdmin("startBroadcast", form);
   const id = str(form, "id");
   const db = createAdminSupabase();
   const { data: flow } = await db.from("automation_flows").select("id, kind, segment").eq("id", id).single();

@@ -171,7 +171,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/admin/ng
                       <span className="font-medium">{label(l.channel)}</span>
                       <span className="text-muted-foreground text-xs">{l.utm_campaign}{l.utm_content ? ` / ${l.utm_content}` : ""}{l.name ? ` · ${l.name}` : ""}</span>
                       <span className="text-muted-foreground ml-auto text-xs tabular">{s.visits} ghé · {s.orders} đơn · {formatVND(s.revenue)}</span>
-                      <form action={deleteTrackingLink}>
+                      <form data-owner-only action={deleteTrackingLink}>
                         <input type="hidden" name="id" value={l.id} />
                         <ConfirmButton variant="ghost" size="sm" message="Xóa link này khỏi danh sách? (Link đã đăng vẫn chạy, số liệu vẫn ghi)" aria-label="Xóa"><Trash2 className="size-3.5" /></ConfirmButton>
                       </form>

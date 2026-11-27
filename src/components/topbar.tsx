@@ -1,7 +1,11 @@
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar } from "@/components/ui/avatar";
+import { getAdminActor } from "@/lib/admin-guard";
 
-export function Topbar({ title, subtitle }: { title: string; subtitle?: string }) {
+export async function Topbar({ title, subtitle }: { title: string; subtitle?: string }) {
+  const actor = await getAdminActor();
+  const name = actor?.role === "staff" ? actor.name : "Lê Bá Tùng";
+  const role = actor?.role === "staff" ? "Nhân viên" : "Chủ học viện";
   return (
     <header className="bg-background/80 sticky top-0 z-20 hidden items-center gap-4 border-b px-8 py-4 backdrop-blur lg:flex">
       <div className="flex-1">
@@ -12,10 +16,10 @@ export function Topbar({ title, subtitle }: { title: string; subtitle?: string }
       <ThemeToggle />
 
       <div className="flex items-center gap-3 border-l pl-4">
-        <Avatar name="Lê Bá Tùng" />
+        <Avatar name={name} />
         <div className="leading-tight">
-          <p className="text-sm font-medium">Lê Bá Tùng</p>
-          <p className="text-muted-foreground text-xs">Chủ học viện</p>
+          <p className="text-sm font-medium">{name}</p>
+          <p className="text-muted-foreground text-xs">{role}</p>
         </div>
       </div>
     </header>

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { newActivationCode, normalizeCode } from "@/lib/activation";
 
@@ -23,7 +23,7 @@ function common(form: FormData) {
 
 /** Tạo N mã ngẫu nhiên cho 1 khóa */
 export async function generateCodes(_prev: CodesState, form: FormData): Promise<CodesState> {
-  await assertAdmin();
+  await assertAdmin("generateCodes", form);
   const qty = Math.min(500, Math.max(1, parseInt(str(form, "quantity"), 10) || 1));
   const base = common(form);
   const rows = Array.from({ length: qty }, () => ({ ...base, code: newActivationCode() }));
@@ -35,7 +35,7 @@ export async function generateCodes(_prev: CodesState, form: FormData): Promise<
 
 /** Nhập mã có sẵn (mã cũ bên Edubit, mã tự đặt) — mỗi dòng 1 mã */
 export async function importCodes(_prev: CodesState, form: FormData): Promise<CodesState> {
-  await assertAdmin();
+  await assertAdmin("importCodes", form);
   const base = common(form);
   const codes = [...new Set(str(form, "codes").split(/[\s,;]+/).map(normalizeCode).filter((c) => c.length >= 4))];
   if (!codes.length) return { error: "Chưa có mã nào hợp lệ (tối thiểu 4 ký tự)" };
@@ -50,7 +50,7 @@ export async function importCodes(_prev: CodesState, form: FormData): Promise<Co
 }
 
 export async function deleteCode(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteCode", form);
   await createAdminSupabase().from("activation_codes").delete().eq("id", str(form, "id"));
   revalidatePath("/admin/codes");
 }

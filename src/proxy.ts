@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { refreshStudentSession, stripUserHeaders } from "@/lib/supabase/proxy";
+import { STAFF_COOKIE, isOwnerOnlyPath, verifyStaffToken } from "@/lib/staff-auth";
 import { learnHost, learnUrl, marketingHost, marketingUrl, siteUrl, splitDomains } from "@/lib/site";
 
 /** Trang thuộc tên miền học (hoc.lebatung.com) */
@@ -38,7 +39,7 @@ export function routeByHost(request: NextRequest) {
  * Cổng bảo vệ — 3 khu:
  *  • Công khai     (/, /khoa-hoc, /don-hang, /api/webhooks…) -> ai cũng vào được
  *  • Khu HỌC VIÊN  (/hoc/*)   -> cần phiên Supabase Auth (đăng nhập bằng mã email ở /hoc/dang-nhap, đăng ký ở /hoc/dang-ky)
- *  • Khu ADMIN     (/admin/*) -> cần cookie "lbt_session" khớp APP_SESSION_SECRET (đăng nhập ở /admin/login)
+ *  • Khu ADMIN     (/admin/*) -> chủ: cookie "lbt_session" khớp APP_SESSION_SECRET; nhân viên: cookie "lbt_staff" có chữ ký (đăng nhập ở /admin/login)
  * Khi bật tách tên miền (src/lib/site.ts): quảng bá ở lebatung.com, học + admin ở hoc.lebatung.com.
  */
 /** Bài cũ trên lebatung.vn đã xóa hẳn -> 410 Gone để Google gỡ khỏi kết quả tìm kiếm nhanh (so khớp tiền tố vì slug dài) */
@@ -66,6 +67,19 @@ export async function proxy(request: NextRequest) {
     const secret = process.env.APP_SESSION_SECRET;
     const session = request.cookies.get("lbt_session")?.value;
     if (!secret || session === secret) return pass();
+    // Nhân viên: chữ ký phiên hợp lệ (còn hoạt động hay không thì layout/assertAdmin kiểm tra DB)
+    const staffId = verifyStaffToken(request.cookies.get(STAFF_COOKIE)?.value, secret);
+    if (staffId) {
+      if (isOwnerOnlyPath(pathname)) {
+        await logStaffView(request, staffId, "blocked", pathname);
+        return NextResponse.redirect(new URL("/admin", request.url));
+      }
+      // Ghi lượt xem trang (bỏ qua prefetch của Link — không phải người xem thật)
+      if (request.method === "GET" && !request.headers.get("next-router-prefetch") && request.headers.get("purpose") !== "prefetch") {
+        await logStaffView(request, staffId, "view", pathname + request.nextUrl.search);
+      }
+      return pass();
+    }
     const loginUrl = new URL("/admin/login", request.url);
     loginUrl.searchParams.set("from", pathname);
     return NextResponse.redirect(loginUrl);
@@ -96,6 +110,29 @@ export async function proxy(request: NextRequest) {
   }
 
   return response;
+}
+
+/** Ghi nhật ký nhân viên thẳng qua REST (service role) — lỗi thì bỏ qua, không chặn trang */
+async function logStaffView(request: NextRequest, staffId: string, kind: "view" | "blocked", action: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return;
+  try {
+    await fetch(`${url}/rest/v1/admin_audit_log`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({
+        staff_id: staffId,
+        kind,
+        action: action.slice(0, 500),
+        ip: (request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null,
+        user_agent: request.headers.get("user-agent")?.slice(0, 300) || null,
+      }),
+      signal: AbortSignal.timeout(2500),
+    });
+  } catch {
+    /* bỏ qua */
+  }
 }
 
 export const config = {

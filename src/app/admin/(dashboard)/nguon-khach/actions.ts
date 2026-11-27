@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { LINK_CHANNELS } from "@/lib/channels";
 import { siteUrl } from "@/lib/site";
@@ -13,7 +13,7 @@ export type LinkState = { url?: string; error?: string };
 
 /** Tạo link có gắn mã theo dõi cho 1 kênh + lưu lại để xem số liệu */
 export async function createTrackingLink(_prev: LinkState, form: FormData): Promise<LinkState> {
-  await assertAdmin();
+  await assertAdmin("createTrackingLink", form);
   const ch = LINK_CHANNELS.find((c) => c.channel === str(form, "channel"));
   if (!ch) return { error: "Chọn kênh" };
   const custom = str(form, "custom");
@@ -50,7 +50,7 @@ export async function createTrackingLink(_prev: LinkState, form: FormData): Prom
 }
 
 export async function deleteTrackingLink(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteTrackingLink", form);
   await createAdminSupabase().from("tracking_links").delete().eq("id", str(form, "id"));
   revalidatePath("/admin/nguon-khach");
 }

@@ -19,11 +19,11 @@ function refresh() {
 }
 
 export async function savePlan(form: FormData) {
-  await assertAdmin();
+  const actor = await assertAdmin("savePlan", form);
   const id = str(form, "id");
   const name = str(form, "name");
   if (!name) return;
-  const row = {
+  const row: Record<string, unknown> = {
     name,
     slug: slugify(str(form, "slug") || name),
     tagline: str(form, "tagline") || null,
@@ -42,6 +42,16 @@ export async function savePlan(form: FormData) {
     position: int(form, "position") ?? 0,
   };
   const db = createAdminSupabase();
+  // Nhân viên không được sửa giá: gói cũ giữ nguyên giá, gói mới tạo ở trạng thái ẩn, giá 0 chờ chủ đặt
+  if (actor.role === "staff") {
+    delete row.price_vnd;
+    delete row.compare_price_vnd;
+    if (!id) Object.assign(row, { price_vnd: 0, is_published: false });
+    else {
+      const { data: cur } = await db.from("membership_plans").select("price_vnd, is_published").eq("id", id).maybeSingle();
+      if (cur && !cur.is_published && !cur.price_vnd) row.is_published = false;
+    }
+  }
   const { error } = id
     ? await db.from("membership_plans").update(row).eq("id", id)
     : await db.from("membership_plans").insert(row);
@@ -50,7 +60,7 @@ export async function savePlan(form: FormData) {
 }
 
 export async function cancelMembership(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("cancelMembership", form);
   await createAdminSupabase().from("memberships").update({ status: "cancelled" }).eq("id", str(form, "id"));
   refresh();
 }
@@ -59,7 +69,7 @@ export type GrantState = { message?: string; error?: string };
 
 /** Kích hoạt gói cho 1 học viên (từ trang chi tiết học viên) */
 export async function grantPlanToStudent(_prev: GrantState, form: FormData): Promise<GrantState> {
-  await assertAdmin();
+  await assertAdmin("grantPlanToStudent", form);
   const db = createAdminSupabase();
   const { data: profile } = await db.from("profiles").select("email, full_name").eq("id", str(form, "user_id")).single();
   if (!profile) return { error: "Không tìm thấy học viên" };

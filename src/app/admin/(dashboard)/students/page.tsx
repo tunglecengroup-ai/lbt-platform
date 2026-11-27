@@ -179,7 +179,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
                                   <Button type="submit" variant="ghost" size="sm">Mở lại</Button>
                                 </form>
                               )}
-                              <form action={deleteEnrollment}>
+                              <form data-owner-only action={deleteEnrollment}>
                                 <input type="hidden" name="id" value={r.id} />
                                 <ConfirmButton variant="ghost" size="sm" className="text-danger" message={`XÓA HẲN quyền học "${r.course}" của ${r.profile?.email}? Không hoàn tác được (tiến độ học vẫn giữ).`}>Xóa</ConfirmButton>
                               </form>

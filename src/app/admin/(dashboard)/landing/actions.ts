@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdmin } from "@/lib/admin-guard";
+import { assertAdmin, assertOwner } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 import { getLandingById } from "@/lib/landing";
@@ -40,7 +40,7 @@ async function mustGet(id: string) {
 
 /** Tạo trang mới (điền sẵn bộ khối mẫu từ khóa học) */
 export async function createLanding(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("createLanding", form);
   const name = str(form, "name");
   if (!name) return;
   const target = str(form, "target"); // "course:<id>" | "plan:<id>"
@@ -81,7 +81,7 @@ export async function createLanding(form: FormData) {
 
 /** Lưu cài đặt chung của trang */
 export async function saveLandingSettings(form: FormData) {
-  await assertAdmin();
+  const actor = await assertAdmin("saveLandingSettings", form);
   const id = str(form, "id");
   const old = await mustGet(id);
   const [kind, targetId] = str(form, "target").split(":");
@@ -91,8 +91,9 @@ export async function saveLandingSettings(form: FormData) {
     slug: slugify(str(form, "slug") || old.slug),
     course_id: kind === "course" ? targetId || null : null,
     plan_id: kind === "plan" ? targetId || null : null,
-    price_vnd: intOrNull(form, "price"),
-    compare_price_vnd: intOrNull(form, "compare_price"),
+    // Nhân viên không sửa giá trang bán -> giữ giá cũ
+    price_vnd: actor.role === "staff" ? old.price_vnd : intOrNull(form, "price"),
+    compare_price_vnd: actor.role === "staff" ? old.compare_price_vnd : intOrNull(form, "compare_price"),
     theme_color: /^#[0-9a-f]{6}$/i.test(color) ? color : old.theme_color,
     seo_title: str(form, "seo_title") || null,
     seo_description: str(form, "seo_description") || null,
@@ -107,7 +108,7 @@ export async function saveLandingSettings(form: FormData) {
 }
 
 export async function togglePublish(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("togglePublish", form);
   const l = await mustGet(str(form, "id"));
   await createAdminSupabase().from("landing_pages").update({ is_published: !l.is_published }).eq("id", l.id);
   refresh(l.id, l.slug);
@@ -115,7 +116,7 @@ export async function togglePublish(form: FormData) {
 
 /** Lưu nội dung 1 khối */
 export async function saveBlock(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("saveBlock", form);
   const l = await mustGet(str(form, "id"));
   const blockId = str(form, "block_id");
   const sections = l.sections.map((b) => {
@@ -131,7 +132,7 @@ export async function saveBlock(form: FormData) {
 }
 
 export async function addBlock(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("addBlock", form);
   const l = await mustGet(str(form, "id"));
   const type = str(form, "type");
   if (!isBlockType(type)) return;
@@ -144,7 +145,7 @@ export async function addBlock(form: FormData) {
 }
 
 export async function moveBlock(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("moveBlock", form);
   const l = await mustGet(str(form, "id"));
   const i = l.sections.findIndex((b) => b.id === str(form, "block_id"));
   const j = i + (form.get("dir") === "up" ? -1 : 1);
@@ -155,7 +156,7 @@ export async function moveBlock(form: FormData) {
 }
 
 export async function duplicateBlock(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("duplicateBlock", form);
   const l = await mustGet(str(form, "id"));
   const i = l.sections.findIndex((b) => b.id === str(form, "block_id"));
   if (i < 0) return;
@@ -165,14 +166,14 @@ export async function duplicateBlock(form: FormData) {
 }
 
 export async function deleteBlock(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteBlock", form);
   const l = await mustGet(str(form, "id"));
   await saveSections(l.id, l.sections.filter((b) => b.id !== str(form, "block_id")));
 }
 
 /** Nhân bản cả trang (để test A/B: đổi tiêu đề/video, so số liệu 2 trang) */
 export async function duplicateLanding(form: FormData) {
-  await assertAdmin();
+  await assertAdmin("duplicateLanding", form);
   const l = await mustGet(str(form, "id"));
   const db = createAdminSupabase();
   for (let i = 2; i < 12; i++) {
@@ -203,7 +204,7 @@ export async function duplicateLanding(form: FormData) {
 
 /** Xóa trang: số liệu lượt xem bị xóa theo, đơn hàng vẫn giữ (chỉ mất liên kết tới trang) */
 export async function deleteLanding(form: FormData) {
-  await assertAdmin();
+  await assertOwner("deleteLanding", form);
   const l = await mustGet(str(form, "id"));
   await createAdminSupabase().from("landing_pages").delete().eq("id", l.id);
   refresh(undefined, l.slug);
@@ -242,7 +243,7 @@ type AiOut = {
 
 /** AI viết lại chữ cho các khối đầu trang / nỗi đau / lợi ích / giá / hỏi đáp / kêu gọi (giữ video, ảnh, giảng viên) */
 export async function aiWriteLanding(_prev: AiState, form: FormData): Promise<AiState> {
-  await assertAdmin();
+  await assertAdmin("aiWriteLanding", form);
   if (!isAiConfigured()) return { error: "Chưa bật AI: thêm ANTHROPIC_API_KEY trên Netlify rồi deploy lại." };
   const l = await mustGet(str(form, "id"));
   const brief = str(form, "brief").slice(0, 3000);

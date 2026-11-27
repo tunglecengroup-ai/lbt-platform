@@ -167,7 +167,7 @@ export default async function AutomationPage() {
                       <input type="hidden" name="id" value={f.id} />
                       <Button type="submit" size="sm" variant="ghost" aria-label="Nhân bản" title="Nhân bản"><Copy className="size-4" /></Button>
                     </form>
-                    <form action={deleteFlow}>
+                    <form data-owner-only action={deleteFlow}>
                       <input type="hidden" name="id" value={f.id} />
                       <ConfirmButton size="sm" variant="ghost" className="text-danger" aria-label="Xóa" title="Xóa" message={`Xóa hẳn chiến dịch "${f.name}"? Các bước, người đang chờ và lịch sử gửi của chiến dịch này cũng bị xóa. Không hoàn tác được.`}><Trash2 className="size-4" /></ConfirmButton>
                     </form>

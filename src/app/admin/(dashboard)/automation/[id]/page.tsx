@@ -119,7 +119,7 @@ export default async function FlowPage({ params }: PageProps<"/admin/automation/
                     <input type="hidden" name="id" value={s.id} /><input type="hidden" name="flow_id" value={id} /><input type="hidden" name="dir" value="down" />
                     <Button variant="ghost" size="sm" disabled={i === (steps ?? []).length - 1} aria-label="Xuống"><ArrowDown className="size-4" /></Button>
                   </form>
-                  <form action={deleteStep}>
+                  <form data-owner-only action={deleteStep}>
                     <input type="hidden" name="id" value={s.id} />
                     <input type="hidden" name="flow_id" value={id} />
                     <ConfirmButton variant="ghost" size="sm" className="text-danger" message="Xóa bước này?"><Trash2 className="size-4" /></ConfirmButton>
@@ -220,7 +220,7 @@ export default async function FlowPage({ params }: PageProps<"/admin/automation/
                     <input type="hidden" name="id" value={flow.id} />
                     <Button type="submit" size="sm" variant="ghost"><Copy className="size-4" /> Nhân bản</Button>
                   </form>
-                  <form action={deleteFlow}>
+                  <form data-owner-only action={deleteFlow}>
                     <input type="hidden" name="id" value={flow.id} />
                     <ConfirmButton size="sm" variant="ghost" className="text-danger" message="Xóa hẳn chiến dịch này? Các bước, người đang chờ và lịch sử gửi cũng bị xóa. Không hoàn tác được."><Trash2 className="size-4" /> Xóa</ConfirmButton>
                   </form>
