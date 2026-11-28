@@ -46,6 +46,8 @@ export default async function LessonPage({ params }: PageProps<"/hoc/[slug]/[les
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0">
+          {/* Bài chỉ có tài liệu (không video, có chữ hoặc link) thì không hiện ô video trống */}
+          {!(content.allowed && !content.embedUrl && (content.content || content.resources.length > 0)) && (
           <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-950">
             {content.allowed && content.embedUrl ? (
               <LessonPlayer embedUrl={content.embedUrl} title={lesson.title} lessonId={lesson.id} />
@@ -68,6 +70,7 @@ export default async function LessonPage({ params }: PageProps<"/hoc/[slug]/[les
               </div>
             )}
           </div>
+          )}
 
           <div className="mt-5">
             <p className="text-muted-foreground text-xs font-medium">
