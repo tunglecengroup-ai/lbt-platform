@@ -7,12 +7,14 @@ import type { AutomationContext } from "@/lib/automation";
  * Người đã hủy nhận email chăm sóc tự bị bỏ qua lúc gửi (runAutomation).
  */
 export type SegmentType = "all_accounts" | "students" | "course" | "no_purchase" | "members" | "pending_orders" | "channel";
-export type Segment = { type?: SegmentType; course_id?: string; channel?: string; days?: number };
+/** course_ids: nhóm "course" lấy học viên của BẤT KỲ khóa nào trong danh sách (course_id cũ vẫn đọc được).
+ *  exclude_course_ids: bỏ người đang có (còn hạn) 1 trong các khóa này — vd đã mua khóa đang chào bán. */
+export type Segment = { type?: SegmentType; course_id?: string; course_ids?: string[]; exclude_course_ids?: string[]; channel?: string; days?: number };
 
 export const SEGMENT_LABEL: Record<SegmentType, string> = {
   all_accounts: "Tất cả tài khoản học viên",
   students: "Học viên đang có khóa trả phí còn hạn",
-  course: "Học viên của 1 khóa (còn hạn)",
+  course: "Học viên của khóa đã chọn (còn hạn)",
   no_purchase: "Đăng ký tài khoản nhưng chưa mua (chỉ có khóa tặng)",
   members: "Thành viên Member còn hạn",
   pending_orders: "Khách tạo đơn nhưng chưa thanh toán",
@@ -40,6 +42,7 @@ export async function segmentRecipients(seg: Segment): Promise<Recipient[]> {
   const profiles = await fetchAll<P>((a, b) => db.from("profiles").select("id, email, full_name, created_at, first_channel").order("created_at").range(a, b));
   const byId = new Map(profiles.map((p) => [p.id, p]));
   const out = new Map<string, Recipient>();
+  const segCourses = seg.course_ids?.length ? seg.course_ids : seg.course_id ? [seg.course_id] : [];
   const add = (p: P | undefined, ctx: AutomationContext = {}) => {
     if (!p?.email) return;
     const email = p.email.trim().toLowerCase();
@@ -69,7 +72,7 @@ export async function segmentRecipients(seg: Segment): Promise<Recipient[]> {
       } else {
         for (const e of live) {
           if (seg.type === "students" && e.source === "tang-khi-dang-ky") continue;
-          if (seg.type === "course" && e.course_id !== seg.course_id) continue;
+          if (seg.type === "course" && !segCourses.includes(e.course_id)) continue;
           const c = course.get(e.course_id);
           add(byId.get(e.user_id), c ? { khoa_hoc: c.title, course_id: c.id, course_slug: c.slug } : {});
         }
@@ -118,6 +121,14 @@ export async function segmentRecipients(seg: Segment): Promise<Recipient[]> {
       }
       break;
     }
+  }
+  if (seg.exclude_course_ids?.length) {
+    type X = { user_id: string; expires_at: string | null };
+    const has = await fetchAll<X>((a, b) =>
+      db.from("enrollments").select("user_id, expires_at").eq("status", "active").in("course_id", seg.exclude_course_ids!).range(a, b),
+    );
+    const owners = new Set(has.filter((e) => !e.expires_at || e.expires_at > nowIso).map((e) => e.user_id));
+    for (const [k, r] of out) if (r.userId && owners.has(r.userId)) out.delete(k);
   }
   return [...out.values()];
 }

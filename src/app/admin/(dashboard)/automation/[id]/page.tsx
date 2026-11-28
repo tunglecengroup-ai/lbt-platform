@@ -157,12 +157,24 @@ export default async function FlowPage({ params }: PageProps<"/admin/automation/
                           {Object.entries(SEGMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                         </select>
                       </Field>
-                      <Field label="Khóa (nếu chọn nhóm theo khóa)">
-                        <select name="segment_course" defaultValue={segment.course_id ?? ""} className={inputClass}>
-                          <option value="">—</option>
-                          {(courses ?? []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                        </select>
-                      </Field>
+                      <div>
+                        <p className="mb-1.5 text-sm font-medium">Khóa (nếu chọn nhóm theo khóa)</p>
+                        <p className="text-muted-foreground mb-1.5 text-xs">Tích nhiều khóa = học viên của bất kỳ khóa nào trong số đó.</p>
+                        <div className="space-y-1">
+                          {(courses ?? []).map((c) => (
+                            <label key={c.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="segment_course" value={c.id} defaultChecked={(segment.course_ids ?? (segment.course_id ? [segment.course_id] : [])).includes(c.id)} className="size-4" /> {c.title}</label>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <p className="mb-1.5 text-sm font-medium">Bỏ qua người đã có khóa</p>
+                        <p className="text-muted-foreground mb-1.5 text-xs">Không gửi cho người đang có (còn hạn) khóa được tích — dùng để không chào bán khóa họ đã mua.</p>
+                        <div className="space-y-1">
+                          {(courses ?? []).map((c) => (
+                            <label key={c.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="segment_exclude" value={c.id} defaultChecked={(segment.exclude_course_ids ?? []).includes(c.id)} className="size-4" /> {c.title}</label>
+                          ))}
+                        </div>
+                      </div>
                       <Field label="Kênh (nếu chọn nhóm theo kênh)">
                         <select name="segment_channel" defaultValue={segment.channel ?? ""} className={inputClass}>
                           <option value="">—</option>

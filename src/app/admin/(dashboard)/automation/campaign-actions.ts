@@ -64,7 +64,8 @@ export async function saveFlowSettings(form: FormData) {
   if (flow?.kind === "broadcast") {
     patch.segment = {
       type: str(form, "segment_type") || "students",
-      course_id: str(form, "segment_course") || undefined,
+      course_ids: form.getAll("segment_course").map(String).filter(Boolean),
+      exclude_course_ids: form.getAll("segment_exclude").map(String).filter(Boolean),
       channel: str(form, "segment_channel") || undefined,
       days: Number(str(form, "segment_days")) || 30,
     };
