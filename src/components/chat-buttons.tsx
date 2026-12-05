@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { Bot, Send, X, LoaderCircle } from "lucide-react";
 import { track } from "@/lib/track";
 
-/** Fanpage Lê Bá Tùng (page id) */
-const MESSENGER_URL = "https://m.me/107057668896782";
+/** Fanpage mới "Lê Bá Tùng - Marketing thực chiến" (id 1466944243164260) */
+const MESSENGER_URL = "https://m.me/lebatungacademy";
 
 type Msg = { role: "user" | "assistant"; content: string };
 

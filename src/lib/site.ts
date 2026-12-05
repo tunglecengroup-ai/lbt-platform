@@ -51,7 +51,7 @@ export function youtubeIdFrom(input: string): string | null {
 
 // ---------------- THƯƠNG HIỆU & TÁC GIẢ (SEO / E-E-A-T) ----------------
 export const SOCIALS = [
-  "https://www.facebook.com/lebatung.vn1",
+  "https://www.facebook.com/lebatungacademy",
   "https://www.youtube.com/@lebatungofficial",
   "https://www.tiktok.com/@lebatung.com",
   "https://www.instagram.com/bosstungdi/",
