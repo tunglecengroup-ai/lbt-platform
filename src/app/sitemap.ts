@@ -11,7 +11,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl, changeFrequency: "weekly", priority: 1 },
     { url: `${siteUrl}/thanh-vien`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${siteUrl}/blog`, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${siteUrl}/cong-cu/video-ai`, changeFrequency: "monthly", priority: 0.6 },
   ];
   if (!isSupabaseConfigured) return items;
 
