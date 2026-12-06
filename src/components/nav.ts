@@ -16,6 +16,7 @@ import {
   MessageCircle,
   UserCog,
   ScrollText,
+  Contact,
   type LucideIcon,
 } from "lucide-react";
 
@@ -30,6 +31,7 @@ export type NavItem = {
 
 export const navItems: NavItem[] = [
   { href: "/admin", label: "Tổng quan", icon: LayoutDashboard },
+  { href: "/admin/khach", label: "Hồ sơ khách (Hub)", icon: Contact },
   { href: "/admin/crm", label: "Khách hàng (CRM)", icon: Users },
   { href: "/admin/students", label: "Học viên", icon: GraduationCap },
   { href: "/admin/courses", label: "Khóa học", icon: BookOpen },
