@@ -5,6 +5,7 @@ import { syncAllMembers } from "@/lib/membership";
 import { announceDuePosts } from "@/lib/blog-publish";
 import { runSocial } from "@/lib/social";
 import { scanPosLeads } from "@/lib/pos-leads";
+import { sendHubReport } from "@/lib/hub-report";
 
 /**
  * Cron chạy mỗi 5 phút (netlify/functions/automation-cron.mts gọi vào đây).
@@ -38,5 +39,9 @@ export async function GET(req: Request) {
   // Đơn ladi Webcake mới chưa thanh toán (Pancake POS) -> chuỗi chăm sóc email + Zalo
   const leads = await scanPosLeads().catch((e) => ({ error: (e as Error).message }));
   const sent = await runAutomation();
-  return NextResponse.json({ ok: true, blog, social, scan, members, leads, sent });
+  // LBT Hub GĐ5: 8h sáng giờ VN (01:00 UTC) gửi Telegram báo cáo ngày hôm qua
+  const hubReport = minute < 5 && new Date().getUTCHours() === 1
+    ? await sendHubReport().catch((e) => ({ error: (e as Error).message }))
+    : null;
+  return NextResponse.json({ ok: true, blog, social, scan, members, leads, sent, hubReport });
 }
