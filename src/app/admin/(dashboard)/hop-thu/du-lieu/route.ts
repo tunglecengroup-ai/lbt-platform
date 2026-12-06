@@ -24,7 +24,7 @@ export async function GET(req: Request) {
       .gte("cap_nhat", new Date(Date.now() - ngay * 86400_000).toISOString())
       .order("cap_nhat", { ascending: false })
       .limit(400),
-    db.from("chat_kenh").select("id, nen_tang, ten, bat, webhook_ok, dong_bo_luc").order("ngay_tao"),
+    db.from("chat_kenh").select("id, nen_tang, ten, bat, webhook_ok, dong_bo_luc, song_luc").order("ngay_tao"),
   ]);
   if (error) return Response.json({ error: error.message }, { status: 500 });
   const now = Date.now();
@@ -50,6 +50,9 @@ export async function GET(req: Request) {
     hubId: h.khach_id,
     ngoai24h: h.loai === "INBOX" && (!h.khach_nhan_cuoi || now - new Date(h.khach_nhan_cuoi).getTime() > 86400_000),
   }));
-  const loi = (kenh ?? []).length === 0 ? ["Chưa kết nối Fanpage nào — vào Cài đặt kênh để kết nối."] : [];
+  const loi = (kenh ?? []).length === 0 ? ["Chưa kết nối kênh nào — vào Cài đặt kênh để kết nối."] : [];
+  for (const k of kenh ?? [])
+    if (k.nen_tang === "zalo" && k.bat && (!k.song_luc || now - new Date(k.song_luc).getTime() > 180_000))
+      loi.push(`Zalo "${k.ten}": cầu Zalo trên máy anh không chạy — tin mới chưa về, tin gửi đang chờ.`);
   return Response.json({ hoiThoai, loi, kenh: kenh ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }

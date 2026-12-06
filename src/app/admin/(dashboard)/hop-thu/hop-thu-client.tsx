@@ -18,6 +18,7 @@ type Tep =
   | { loai: "trich"; nguoi: string; noiDung: string }
   | { loai: "tep"; ten: string; url: string | null };
 type Tin = { id: string; tuPage: boolean; nguoi: string; noiDung: string; luc: string; tep: Tep[]; cha: string | null; an: boolean; daXoa: boolean; daThich: boolean };
+type Cho = { id: string; noiDung: string; nguoi: string | null; trangThai: string; loi: string | null; luc: string };
 type Bai = { noi_dung: string | null; anh: string | null; link: string | null } | null;
 type Hub = { id: string; ho_ten: string | null; sdt: string | null; email: string | null; giai_doan: string; tong_chi_tieu: number | null } | null;
 
@@ -130,6 +131,7 @@ export function HopThu({ laChu }: { laChu: boolean }) {
   const [dangTai, setDangTai] = useState(true);
   const [loc, setLoc] = useState<{ kenh: Kenh | "all"; loai: "all" | "INBOX" | "COMMENT"; chuaXem: boolean; coSdt: boolean; anXong: boolean; q: string }>({ kenh: "all", loai: "all", chuaXem: false, coSdt: false, anXong: false, q: "" });
   const [bai, setBai] = useState<Bai>(null);
+  const [cho, setCho] = useState<Cho[]>([]);
   const [moLoc, setMoLoc] = useState(false);
   const [chon, setChon] = useState<string | null>(null);
   const [tin, setTin] = useState<Tin[]>([]);
@@ -158,6 +160,11 @@ export function HopThu({ laChu }: { laChu: boolean }) {
       if (j.error) throw new Error(j.error);
       setDs(j.hoiThoai ?? []);
       setLoiKenh(j.loi ?? []);
+      const mo = new URLSearchParams(location.search).get("ht");
+      if (mo) {
+        setChon((c) => c ?? mo);
+        history.replaceState(null, "", location.pathname);
+      }
     } catch (e) {
       setLoiKenh([(e as Error).message]);
     } finally {
@@ -181,6 +188,7 @@ export function HopThu({ laChu }: { laChu: boolean }) {
       setTin(j.tin ?? []);
       setHub(j.hub ?? null);
       setBai(j.bai ?? null);
+      setCho(j.cho ?? []);
       setDs((d) => d.map((x) => (x.id === h.id && x.chuaDoc ? { ...x, chuaDoc: 0, daXem: true } : x)));
       setLoiTin("");
     } catch (e) {
@@ -199,7 +207,7 @@ export function HopThu({ laChu }: { laChu: boolean }) {
 
   useEffect(() => {
     cuoi.current?.scrollIntoView({ block: "end" });
-  }, [tin.length]);
+  }, [tin.length, cho.length]);
 
   const dsLoc = useMemo(() => {
     const q = loc.q.trim().toLowerCase();
@@ -220,6 +228,7 @@ export function HopThu({ laChu }: { laChu: boolean }) {
       setTin([]);
       setHub(null);
       setBai(null);
+      setCho([]);
       setLoiTin("");
       setTraLoi(null);
       setNhanRieng(false);
@@ -451,6 +460,18 @@ export function HopThu({ laChu }: { laChu: boolean }) {
                     </div>
                   );
                 })}
+                {cho.map((g) => (
+                  <div key={g.id} className="flex justify-end">
+                    <div className="flex max-w-[70%] flex-col items-end gap-1">
+                      <div className={cn("rounded-2xl px-3.5 py-2 text-[15px] text-white", g.trangThai === "loi" ? "bg-red-500" : "bg-[#4a6cc9]/60")}>
+                        <p className="break-words whitespace-pre-wrap">{g.noiDung}</p>
+                      </div>
+                      <span className="px-1 text-[11px] text-neutral-500">
+                        {g.nguoi} · {g.trangThai === "loi" ? `Lỗi: ${g.loi}` : "đang chờ cầu Zalo gửi…"}
+                      </span>
+                    </div>
+                  </div>
+                ))}
                 <div ref={cuoi} />
               </div>
 

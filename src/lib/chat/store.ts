@@ -9,7 +9,7 @@ import * as fb from "@/lib/chat/facebook";
  * Nguồn vào: webhook Meta (tức thì) + đồng bộ định kỳ (cron) + tin mình gửi từ /admin/hop-thu.
  */
 
-export type Kenh = { id: string; nen_tang: "facebook" | "instagram" | "zalo" | "tiktok"; ma_ngoai: string; ten: string | null; anh: string | null; token: string | null; bat: boolean; webhook_ok: boolean; dong_bo_luc: string | null };
+export type Kenh = { id: string; nen_tang: "facebook" | "instagram" | "zalo" | "tiktok"; ma_ngoai: string; ten: string | null; anh: string | null; token: string | null; bat: boolean; webhook_ok: boolean; dong_bo_luc: string | null; song_luc?: string | null };
 export type Tep =
   | { loai: "ad"; adId: string; anh: string | null; moTa: string; url: string | null }
   | { loai: "bai"; tieuDe: string; moTa: string; anh: string | null; url: string | null }
@@ -33,6 +33,23 @@ export async function dsKenh(chiBat = false) {
   if (chiBat) q = q.eq("bat", true);
   const { data } = await q;
   return (data ?? []) as Kenh[];
+}
+
+/** Kênh Zalo theo uid nick đang đăng nhập ở cầu zca-js (tạo mới thì bật luôn) */
+export async function kenhZalo(tk: { uid: string; ten?: string | null; anh?: string | null }) {
+  const db = createAdminSupabase();
+  const { data: co } = await db.from("chat_kenh").select("*").eq("nen_tang", "zalo").eq("ma_ngoai", tk.uid).maybeSingle();
+  if (co) {
+    await db.from("chat_kenh").update({ song_luc: new Date().toISOString(), ...(tk.ten ? { ten: tk.ten } : {}), ...(tk.anh ? { anh: tk.anh } : {}) }).eq("id", co.id);
+    return co as Kenh;
+  }
+  const { data, error } = await db
+    .from("chat_kenh")
+    .insert({ nen_tang: "zalo", ma_ngoai: tk.uid, ten: tk.ten ?? "Zalo", anh: tk.anh ?? null, bat: true, webhook_ok: true, song_luc: new Date().toISOString() })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return data as Kenh;
 }
 
 type NhanTin = {

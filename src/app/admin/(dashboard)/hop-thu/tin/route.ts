@@ -1,7 +1,7 @@
 import { getAdminActor, logStaff } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import * as fb from "@/lib/chat/facebook";
-import { kenhTheoId, nhanTin, type Tep } from "@/lib/chat/store";
+import { guiTinHoiThoai } from "@/lib/chat/gui";
+import type { Tep } from "@/lib/chat/store";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,7 @@ export async function GET(req: Request) {
     h.khach_id ? db.from("khach_hang").select("id, ho_ten, sdt, email, giai_doan, tong_chi_tieu").eq("id", h.khach_id).maybeSingle().then((r) => r.data) : null,
     h.chua_doc > 0 ? db.from("chat_hoi_thoai").update({ chua_doc: 0 }).eq("id", ht) : null,
   ]);
+  const { data: cho } = await db.from("chat_gui").select("id, noi_dung, nguoi, trang_thai, loi, tao_luc").eq("hoi_thoai_id", ht).in("trang_thai", ["cho", "dang_gui", "loi"]).order("tao_luc").limit(20);
   return Response.json(
     {
       tin: (tin ?? []).map((m) => ({
@@ -27,6 +28,7 @@ export async function GET(req: Request) {
       })),
       bai,
       hub,
+      cho: (cho ?? []).map((g) => ({ id: g.id, noiDung: g.noi_dung, nguoi: g.nguoi, trangThai: g.trang_thai, loi: g.loi, luc: g.tao_luc })),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
@@ -41,31 +43,10 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as { ht?: string; noi_dung?: string; binh_luan_id?: string | null; nhan_rieng?: boolean };
   const noiDung = String(b.noi_dung ?? "").trim().slice(0, 2000);
   if (!b.ht || !noiDung) return Response.json({ error: "Thiếu nội dung" }, { status: 400 });
-  const db = createAdminSupabase();
-  const { data: h } = await db.from("chat_hoi_thoai").select("id, kenh_id, loai, khach_ma, khach_nhan_cuoi, ten").eq("id", b.ht).maybeSingle();
-  if (!h) return Response.json({ error: "Không thấy hội thoại" }, { status: 404 });
-  const kenh = await kenhTheoId(h.kenh_id);
-  if (!kenh?.token) return Response.json({ error: "Kênh chưa kết nối" }, { status: 400 });
-  const nguoi = tenNguoiGui(actor);
-  const luc = new Date();
   try {
-    if (kenh.nen_tang !== "facebook") throw new Error("Kênh này chưa hỗ trợ gửi");
-    if (h.loai === "INBOX") {
-      const ngoai24h = !h.khach_nhan_cuoi || Date.now() - new Date(h.khach_nhan_cuoi).getTime() > 86400_000;
-      const r = await fb.sendMessage(kenh.ma_ngoai, kenh.token, h.khach_ma!, noiDung, ngoai24h);
-      await nhanTin({ kenh, loai: "INBOX", ma: h.khach_ma!, khachMa: h.khach_ma, maTin: r.message_id, tuPage: true, nguoi, noiDung, luc, hoiThoaiId: h.id });
-    } else if (!b.binh_luan_id) {
-      throw new Error("Chọn bình luận cần trả lời");
-    } else if (b.nhan_rieng) {
-      const r = await fb.privateReply(kenh.ma_ngoai, kenh.token, b.binh_luan_id, noiDung);
-      // Nhắn riêng mở 1 hội thoại inbox với người bình luận
-      await nhanTin({ kenh, loai: "INBOX", ma: r.recipient_id, khachMa: r.recipient_id, ten: h.ten, maTin: r.message_id, tuPage: true, nguoi, noiDung, luc });
-    } else {
-      const r = await fb.replyComment(b.binh_luan_id, kenh.token, noiDung);
-      await nhanTin({ kenh, loai: "COMMENT", ma: "", khachMa: null, maTin: r.id, tuPage: true, nguoi, noiDung, luc, cha: b.binh_luan_id, hoiThoaiId: h.id });
-    }
-    await logStaff(actor, "action", "hop_thu_gui", { ht: h.id, noi_dung: noiDung.slice(0, 200) });
-    return Response.json({ ok: true });
+    const r = await guiTinHoiThoai(b.ht, noiDung, { binhLuanId: b.binh_luan_id, nhanRieng: b.nhan_rieng, nguoi: tenNguoiGui(actor) });
+    await logStaff(actor, "action", "hop_thu_gui", { ht: b.ht, noi_dung: noiDung.slice(0, 200) });
+    return Response.json({ ok: true, ...r });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 502 });
   }

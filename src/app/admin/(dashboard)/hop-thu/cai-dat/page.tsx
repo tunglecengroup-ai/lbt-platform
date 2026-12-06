@@ -14,6 +14,11 @@ export const metadata = { title: "Cài đặt kênh chat" };
 
 const btn = "rounded-md border px-3 py-1.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800";
 
+/** Cầu Zalo trên máy anh báo nhịp mỗi ~4 giây; quá 3 phút không báo = không chạy */
+function cauZaloSong(t?: string | null) {
+  return !!t && Date.now() - new Date(t).getTime() < 180_000;
+}
+
 export default async function CaiDatKenh({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const actor = await getAdminActor();
   if (actor?.role !== "owner") redirect("/admin/hop-thu");
@@ -78,7 +83,13 @@ export default async function CaiDatKenh({ searchParams }: { searchParams: Promi
                       <div className="text-xs text-neutral-500">{k.nen_tang} · {k.ma_ngoai}</div>
                     </td>
                     <td>{k.bat ? "🟢 Đang trực" : "⚪ Tắt"}</td>
-                    <td>{k.webhook_ok ? "✅ đã nhận tin" : k.bat ? "⏳ chờ tin đầu tiên" : "—"}</td>
+                    <td>
+                      {k.nen_tang === "zalo"
+                        ? cauZaloSong(k.song_luc)
+                          ? "✅ cầu Zalo đang chạy"
+                          : "⚠️ cầu Zalo không chạy"
+                        : k.webhook_ok ? "✅ đã nhận tin" : k.bat ? "⏳ chờ tin đầu tiên" : "—"}
+                    </td>
                     <td className="text-xs">{k.dong_bo_luc ? new Date(k.dong_bo_luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "chưa"}</td>
                     <td className="space-x-2 text-right whitespace-nowrap">
                       <form action={batTatKenh} className="inline">
@@ -86,7 +97,7 @@ export default async function CaiDatKenh({ searchParams }: { searchParams: Promi
                         <input type="hidden" name="bat" value={k.bat ? "0" : "1"} />
                         <button className={btn}>{k.bat ? "Tắt" : "Bật"}</button>
                       </form>
-                      {k.bat && (
+                      {k.bat && k.nen_tang === "facebook" && (
                         <form action={dongBoNgay} className="inline">
                           <input type="hidden" name="id" value={k.id} />
                           <button className={btn}>Đồng bộ ngay</button>
@@ -98,7 +109,20 @@ export default async function CaiDatKenh({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           )}
-          <p className="mt-3 text-xs text-neutral-500">Zalo cá nhân: giai đoạn 2. TikTok: chưa có API cho tài khoản thường.</p>
+          <p className="mt-3 text-xs text-neutral-500">TikTok: chưa có API nhắn tin cho tài khoản thường.</p>
+        </Card>
+
+        <Card className="space-y-2 p-5 text-sm">
+          <h2 className="font-semibold">Zalo cá nhân (cầu zca-js chạy trên máy anh)</h2>
+          <p className="text-neutral-600">
+            Zalo không có API chính thức cho nick cá nhân, nên một chương trình nhỏ chạy nền trên máy anh giữ phiên Zalo: tin khách nhắn về hộp thư này, tin anh trả lời được gửi đi trong vài giây. Máy tắt thì Zalo tạm ngừng (tin vẫn nằm trong Zalo, máy bật lại không tự nạp tin cũ).
+          </p>
+          <ol className="list-decimal space-y-1 pl-5 [&_code]:rounded [&_code]:bg-neutral-100 [&_code]:px-1 dark:[&_code]:bg-neutral-800">
+            <li>Ngắt Zalo khỏi Pancake trước (1 nick chỉ giữ được 1 phiên web).</li>
+            <li>PowerShell: <code>cd D:\Git\zalo-nhom; node hop-thu.mjs dang-nhap</code> → quét QR bằng Zalo của nick muốn trực.</li>
+            <li>Đăng ký chạy nền khi bật máy: <code>powershell -ExecutionPolicy Bypass -File D:\Git\zalo-nhom\dang-ky-hop-thu.ps1</code></li>
+          </ol>
+          <p className="text-xs text-amber-700">Rủi ro: zca-js là công cụ không chính thức, Zalo có thể khóa nick nếu nhắn hàng loạt. Chỉ trả lời người đã nhắn mình.</p>
         </Card>
       </PageBody>
     </>
