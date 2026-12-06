@@ -345,6 +345,13 @@ begin
   update public.khach_hang k set lan_cuoi = s.m
   from (select khach_id, max(thoi_gian) m from public.su_kien group by khach_id) s
   where s.khach_id = k.id and k.lan_cuoi <> s.m;
+
+  -- hồ sơ chưa có nguồn -> lấy UTM của sự kiện sớm nhất có UTM
+  update public.khach_hang k set nguon_dau = jsonb_strip_nulls(jsonb_build_object(
+      'kenh', s.app, 'utm_campaign', s.utm_campaign, 'utm_content', s.utm_content))
+  from (select distinct on (khach_id) khach_id, app, utm_campaign, utm_content from public.su_kien
+        where utm_campaign is not null order by khach_id, thoi_gian) s
+  where s.khach_id = k.id and (k.nguon_dau is null or k.nguon_dau = '{}'::jsonb);
 end $$;
 
 -- 5. VIEW XEM NHANH (dùng trong SQL Editor hoặc /admin sau này) ------------
