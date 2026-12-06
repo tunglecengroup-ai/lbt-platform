@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError, authenticate, logRequest, readBody } from "@/lib/api-auth";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { normPhone } from "@/lib/zalo";
+import { enqueueAutomation, paidAny } from "@/lib/automation";
 
 const ENDPOINT = "POST /api/v1/su-kien";
 const s = (v: unknown, max = 300) => String(v ?? "").trim().slice(0, max);
@@ -81,7 +82,23 @@ export async function POST(req: Request) {
   });
   if (e2) return apiError(500, "hub_error", e2.message);
 
-  const res = { ok: true, khach_id: khachId };
+  // GĐ4: khách để lại SĐT qua inbox/bot -> chuỗi chăm sóc "lead chưa thanh toán".
+  // MẶC ĐỊNH TẮT — chỉ chạy khi đặt biến môi trường HUB_CHAM_SOC_XIN_SDT=1 trên Netlify (anh duyệt nội dung trước).
+  let queued = false;
+  if (loai === "xin_sdt" && phone && process.env.HUB_CHAM_SOC_XIN_SDT === "1") {
+    const paid = await paidAny(email, phone);
+    if (!paid) {
+      await enqueueAutomation("lead_registered", {
+        email: email ?? "",
+        phone,
+        dedupeKey: `hub-sdt:${phone}`,
+        context: { ten: s(body.name ?? body.ho_ten, 120) || undefined },
+      });
+      queued = true;
+    }
+  }
+
+  const res = { ok: true, khach_id: khachId, queued };
   await logRequest({ keyId: key.id, endpoint: ENDPOINT, externalId: maNgoai, status: 200, request: { loai, phone, email, psid }, response: res });
   return NextResponse.json(res);
 }

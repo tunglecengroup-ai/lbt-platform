@@ -11,6 +11,14 @@ export const HUB_STAGES: { id: string; label: string; tone: Tone }[] = [
   { id: "dang_hoc", label: "Đang học", tone: "success" },
   { id: "hoan_thanh", label: "Hoàn thành", tone: "success" },
 ];
+/** Tệp quảng cáo (view hub_tep_quang_cao, migration 20261206_hub_tep_quang_cao.sql) */
+export const HUB_TEP: { id: string; label: string; dung: string }[] = [
+  { id: "HUB_DA_MUA", label: "Đã mua", dung: "LOẠI TRỪ khỏi quảng cáo bán khóa đã mua · nguồn Lookalike" },
+  { id: "HUB_LEAD_CHUA_MUA", label: "Lead chưa mua", dung: "Nhắm lại (remarketing)" },
+  { id: "HUB_DANG_CHOT", label: "Đang chốt (chưa chuyển khoản)", dung: "Nhắm lại gấp, ưu đãi chốt" },
+  { id: "HUB_HOC_VIEN_NGUOI", label: "Học viên nguội > 30 ngày", dung: "Bán khóa nâng cấp / kéo quay lại học" },
+];
+
 /** Mốc "nguội": không tương tác quá 7 ngày */
 export const nguoiMoc = () => new Date(Date.now() - 7 * 86400_000).toISOString();
 

@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/ui/stat-card";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { formatShortVND, formatVND, timeAgo } from "@/lib/utils";
-import { HUB_STAGES, hubSearchFilter, nguoiMoc, stageOf, type KhachRow } from "@/lib/hub";
+import { HUB_STAGES, HUB_TEP, hubSearchFilter, nguoiMoc, stageOf, type KhachRow } from "@/lib/hub";
+import { getAdminActor } from "@/lib/admin-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -152,6 +153,7 @@ export default async function KhachPage({ searchParams }: PageProps<"/admin/khac
         </Card>
 
         <TrungSection />
+        <TepSection />
       </PageBody>
     </>
   );
@@ -177,6 +179,36 @@ async function TrungSection() {
             <span>{t.ly_do}</span>
             <Link href={`/admin/khach/${t.khach_id_giu}`} className="text-primary hover:underline">Hồ sơ 1</Link>
             <Link href={`/admin/khach/${t.khach_id_kia}`} className="text-primary hover:underline">Hồ sơ 2</Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Tệp quảng cáo từ Hub — chỉ chủ thấy + tải CSV (nạp Facebook Custom Audience) */
+async function TepSection() {
+  const actor = await getAdminActor();
+  if (actor?.role !== "owner") return null;
+  const db = createAdminSupabase();
+  const counts = await Promise.all(
+    HUB_TEP.map((t) => db.from("hub_tep_quang_cao").select("id", { count: "exact", head: true }).eq("tep", t.id).then((r) => r.count ?? 0)),
+  );
+  return (
+    <Card className="mt-6 p-4" id="tep">
+      <p className="mb-1 text-sm font-semibold">Tệp quảng cáo từ Hub</p>
+      <p className="text-muted-foreground mb-3 text-xs">
+        CSV dạng phone (84…), email, fn — nạp thẳng Facebook Custom Audience. Facebook cần tối thiểu ~100 người khớp mới dùng được để nhắm.
+      </p>
+      <ul className="divide-y text-sm">
+        {HUB_TEP.map((t, i) => (
+          <li key={t.id} className="flex flex-wrap items-center gap-3 py-2">
+            <span className="min-w-[200px] font-medium">{t.label}</span>
+            <span className="tabular w-16">{counts[i]}</span>
+            <span className="text-muted-foreground flex-1 text-xs">{t.dung}</span>
+            {counts[i] > 0 && (
+              <a href={`/admin/khach/tep?ten=${t.id}`} className="text-primary text-xs font-medium hover:underline">Tải CSV</a>
+            )}
           </li>
         ))}
       </ul>
