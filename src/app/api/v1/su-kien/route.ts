@@ -17,6 +17,8 @@ const LOAI: Record<string, string> = {
   gui_email: "care",
   mo_email: "care",
   xem_trang: "page",
+  // lead form ladi đồng bộ từ Sheet DATA KHÁCH HÀNG: chỉ ghi vào Hub, KHÔNG vào chuỗi email/Zalo (khác /api/v1/leads)
+  gui_form: "page",
   hoan_thanh: "hoc",
   ghi_chu_sale: "inbox",
 };
