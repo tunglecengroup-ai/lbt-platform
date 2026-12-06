@@ -340,6 +340,11 @@ begin
     perform public.hub_ghi(v, 'kich_hoat', 'hoc', r.enrolled_at,
       jsonb_strip_nulls(jsonb_build_object('khoa', r.khoa)), 'enrollments', r.id::text);
   end loop;
+
+  -- hồ sơ tạo lúc nạp có lan_cuoi = lúc chạy -> đặt lại theo sự kiện thật gần nhất
+  update public.khach_hang k set lan_cuoi = s.m
+  from (select khach_id, max(thoi_gian) m from public.su_kien group by khach_id) s
+  where s.khach_id = k.id and k.lan_cuoi <> s.m;
 end $$;
 
 -- 5. VIEW XEM NHANH (dùng trong SQL Editor hoặc /admin sau này) ------------
