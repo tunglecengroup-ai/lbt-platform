@@ -44,11 +44,11 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const actor = await getAdminActor();
   if (!actor) return Response.json({ error: "Hết phiên đăng nhập" }, { status: 401 });
-  const b = (await req.json().catch(() => ({}))) as { page?: string; conv?: string; noi_dung?: string; binh_luan_id?: string | null };
+  const b = (await req.json().catch(() => ({}))) as { page?: string; conv?: string; noi_dung?: string; binh_luan_id?: string | null; nhan_rieng?: boolean; post_id?: string | null };
   const noiDung = String(b.noi_dung ?? "").trim().slice(0, 2000);
   if (!b.page || !b.conv || !noiDung) return Response.json({ error: "Thiếu nội dung" }, { status: 400 });
   try {
-    await guiTin(b.page, b.conv, noiDung, b.binh_luan_id || null);
+    await guiTin(b.page, b.conv, noiDung, b.binh_luan_id || null, b.nhan_rieng && b.post_id ? { postId: b.post_id } : null);
     await logStaff(actor, "action", "hop_thu_gui", { page: b.page, conv: b.conv, noi_dung: noiDung.slice(0, 200) });
     return Response.json({ ok: true });
   } catch (e) {
