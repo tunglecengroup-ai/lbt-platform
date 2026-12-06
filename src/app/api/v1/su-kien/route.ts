@@ -83,9 +83,9 @@ export async function POST(req: Request) {
   if (e2) return apiError(500, "hub_error", e2.message);
 
   // GĐ4: khách để lại SĐT qua inbox/bot -> chuỗi chăm sóc "lead chưa thanh toán".
-  // MẶC ĐỊNH TẮT — chỉ chạy khi đặt biến môi trường HUB_CHAM_SOC_XIN_SDT=1 trên Netlify (anh duyệt nội dung trước).
+  // BẬT từ 06/12/2026 (anh duyệt). Tắt khẩn: đặt biến môi trường HUB_CHAM_SOC_XIN_SDT=0 trên Netlify.
   let queued = false;
-  if (loai === "xin_sdt" && phone && process.env.HUB_CHAM_SOC_XIN_SDT === "1") {
+  if (loai === "xin_sdt" && phone && process.env.HUB_CHAM_SOC_XIN_SDT !== "0") {
     const paid = await paidAny(email, phone);
     if (!paid) {
       await enqueueAutomation("lead_registered", {
