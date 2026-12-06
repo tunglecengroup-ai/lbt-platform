@@ -14,8 +14,14 @@ export default async () => {
     console.log("automation-cron: thiếu URL hoặc CRON_SECRET/APP_SESSION_SECRET — bỏ qua");
     return;
   }
-  const res = await fetch(`${base}/api/cron/automation`, { headers: { authorization: `Bearer ${secret}` } });
+  const headers = { authorization: `Bearer ${secret}` };
+  // Hộp thư đa kênh riêng chạy song song (đồng bộ bình luận/inbox Fanpage)
+  const [res, hopThu] = await Promise.all([
+    fetch(`${base}/api/cron/automation`, { headers }),
+    fetch(`${base}/api/cron/hop-thu`, { headers }).catch((e) => e as Error),
+  ]);
   console.log("automation-cron", res.status, (await res.text()).slice(0, 500));
+  console.log("hop-thu-cron", hopThu instanceof Error ? hopThu.message : hopThu.status);
 };
 
 export const config = { schedule: "*/5 * * * *" };

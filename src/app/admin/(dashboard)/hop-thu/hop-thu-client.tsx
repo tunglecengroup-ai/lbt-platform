@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CornerUpLeft, ExternalLink, Mail, MessageCircle, Phone, RefreshCw, Search, SendHorizontal, X } from "lucide-react";
+import { ArrowLeft, Check, CornerUpLeft, ExternalLink, Mail, MessageCircle, Phone, RefreshCw, Search, SendHorizontal, Settings, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Kenh = "facebook" | "zalo" | "tiktok" | "instagram";
 type HoiThoai = {
   id: string; pageId: string; pageTen: string; kenh: Kenh; loai: "INBOX" | "COMMENT"; ten: string; avatar: string | null;
   khachId: string | null; snippet: string; capNhat: string; daXem: boolean; sdt: string[]; tags: string[]; postId: string | null;
-  pageTraLoiCuoi: boolean; nguoiTraLoi: string | null;
+  pageTraLoiCuoi: boolean; nguoiTraLoi: string | null; chuaDoc: number; trangThai: "mo" | "xong"; hubId: string | null; ngoai24h: boolean;
 };
 type Tep =
   | { loai: "ad"; adId: string; anh: string | null; moTa: string; url: string | null }
@@ -17,7 +17,8 @@ type Tep =
   | { loai: "anh"; url: string }
   | { loai: "trich"; nguoi: string; noiDung: string }
   | { loai: "tep"; ten: string; url: string | null };
-type Tin = { id: string; tuPage: boolean; nguoi: string; noiDung: string; luc: string; tep: Tep[]; laBinhLuan: boolean; laBaiGoc: boolean };
+type Tin = { id: string; tuPage: boolean; nguoi: string; noiDung: string; luc: string; tep: Tep[]; cha: string | null; an: boolean; daXoa: boolean; daThich: boolean };
+type Bai = { noi_dung: string | null; anh: string | null; link: string | null } | null;
 type Hub = { id: string; ho_ten: string | null; sdt: string | null; email: string | null; giai_doan: string; tong_chi_tieu: number | null } | null;
 
 const KENH: Record<Kenh, { ten: string; mau: string; chu: string }> = {
@@ -36,7 +37,7 @@ const MAU_CAU_MAC_DINH = [
   "Anh/chị check inbox giúp em nhé, em gửi thông tin chi tiết rồi ạ.",
   "Em cảm ơn anh/chị ạ ❤️",
 ];
-const key = (h: Pick<HoiThoai, "pageId" | "id">) => `${h.pageId}::${h.id}`;
+const key = (h: Pick<HoiThoai, "id">) => h.id;
 const ngayVN = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 const gioVN = (d: Date) => d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" });
 
@@ -123,11 +124,12 @@ function TepView({ t, tuPage }: { t: Tep; tuPage: boolean }) {
   );
 }
 
-export function HopThu() {
+export function HopThu({ laChu }: { laChu: boolean }) {
   const [ds, setDs] = useState<HoiThoai[]>([]);
   const [loiKenh, setLoiKenh] = useState<string[]>([]);
   const [dangTai, setDangTai] = useState(true);
-  const [loc, setLoc] = useState<{ kenh: Kenh | "all"; loai: "all" | "INBOX" | "COMMENT"; chuaXem: boolean; coSdt: boolean; q: string }>({ kenh: "all", loai: "all", chuaXem: false, coSdt: false, q: "" });
+  const [loc, setLoc] = useState<{ kenh: Kenh | "all"; loai: "all" | "INBOX" | "COMMENT"; chuaXem: boolean; coSdt: boolean; anXong: boolean; q: string }>({ kenh: "all", loai: "all", chuaXem: false, coSdt: false, anXong: false, q: "" });
+  const [bai, setBai] = useState<Bai>(null);
   const [moLoc, setMoLoc] = useState(false);
   const [chon, setChon] = useState<string | null>(null);
   const [tin, setTin] = useState<Tin[]>([]);
@@ -151,7 +153,7 @@ export function HopThu() {
 
   const taiDs = useCallback(async () => {
     try {
-      const r = await fetch("/admin/hop-thu/du-lieu?ngay=7", { cache: "no-store" });
+      const r = await fetch("/admin/hop-thu/du-lieu?ngay=30", { cache: "no-store" });
       const j = await r.json();
       if (j.error) throw new Error(j.error);
       setDs(j.hoiThoai ?? []);
@@ -172,13 +174,14 @@ export function HopThu() {
   const ht = useMemo(() => ds.find((h) => key(h) === chon) ?? null, [ds, chon]);
 
   const taiTin = useCallback(async (h: HoiThoai) => {
-    const q = new URLSearchParams({ page: h.pageId, conv: h.id, khach: h.khachId ?? "", sdt: h.sdt.join(",") });
     try {
-      const r = await fetch(`/admin/hop-thu/tin?${q}`, { cache: "no-store" });
+      const r = await fetch(`/admin/hop-thu/tin?ht=${h.id}`, { cache: "no-store" });
       const j = await r.json();
       if (j.error) throw new Error(j.error);
       setTin(j.tin ?? []);
       setHub(j.hub ?? null);
+      setBai(j.bai ?? null);
+      setDs((d) => d.map((x) => (x.id === h.id && x.chuaDoc ? { ...x, chuaDoc: 0, daXem: true } : x)));
       setLoiTin("");
     } catch (e) {
       setLoiTin((e as Error).message);
@@ -206,15 +209,17 @@ export function HopThu() {
         (loc.loai === "all" || h.loai === loc.loai) &&
         (!loc.chuaXem || !h.daXem) &&
         (!loc.coSdt || h.sdt.length > 0) &&
+        (!loc.anXong || h.trangThai !== "xong") &&
         (!q || h.ten.toLowerCase().includes(q) || h.snippet.toLowerCase().includes(q) || h.sdt.some((s) => s.includes(q))),
     );
   }, [ds, loc]);
-  const soLoc = (loc.kenh !== "all" ? 1 : 0) + (loc.loai !== "all" ? 1 : 0) + (loc.chuaXem ? 1 : 0) + (loc.coSdt ? 1 : 0);
+  const soLoc = (loc.kenh !== "all" ? 1 : 0) + (loc.loai !== "all" ? 1 : 0) + (loc.chuaXem ? 1 : 0) + (loc.coSdt ? 1 : 0) + (loc.anXong ? 1 : 0);
 
   function chonHt(h: HoiThoai) {
     if (chon !== key(h)) {
       setTin([]);
       setHub(null);
+      setBai(null);
       setLoiTin("");
       setTraLoi(null);
       setNhanRieng(false);
@@ -224,7 +229,7 @@ export function HopThu() {
 
   /** Bình luận: mặc định trả lời bình luận mới nhất của khách */
   const binhLuanDich = useMemo(
-    () => (ht?.loai === "COMMENT" ? traLoi ?? [...tin].reverse().find((m) => !m.tuPage) ?? null : null),
+    () => (ht?.loai === "COMMENT" ? traLoi ?? [...tin].reverse().find((m) => !m.tuPage && !m.daXoa) ?? null : null),
     [ht, tin, traLoi],
   );
 
@@ -235,14 +240,7 @@ export function HopThu() {
       const r = await fetch("/admin/hop-thu/tin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          page: ht.pageId,
-          conv: ht.id,
-          noi_dung: soan.trim(),
-          binh_luan_id: binhLuanDich?.id ?? null,
-          nhan_rieng: nhanRieng,
-          post_id: ht.postId,
-        }),
+        body: JSON.stringify({ ht: ht.id, noi_dung: soan.trim(), binh_luan_id: binhLuanDich?.id ?? null, nhan_rieng: nhanRieng }),
       });
       const j = await r.json();
       if (j.error) throw new Error(j.error);
@@ -254,6 +252,23 @@ export function HopThu() {
       alert(`Chưa gửi được: ${(e as Error).message}`);
     } finally {
       setDangGui(false);
+    }
+  }
+
+  async function thaoTac(hanhDong: string, tinId?: string) {
+    if (!ht) return;
+    if (hanhDong === "xoa" && !confirm("Xóa hẳn bình luận này trên Facebook? Không khôi phục được.")) return;
+    const r = await fetch("/admin/hop-thu/thao-tac", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ht: ht.id, tin: tinId, hanh_dong: hanhDong }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (j.error) return alert(j.error);
+    if (tinId) await taiTin(ht);
+    else {
+      await taiDs();
+      if (hanhDong === "chua_doc" || hanhDong === "xong") setChon(null);
     }
   }
 
@@ -285,6 +300,11 @@ export function HopThu() {
             <button onClick={() => { setDangTai(true); taiDs(); }} className="h-9 rounded-md bg-neutral-100 px-2.5 dark:bg-neutral-800" title="Tải lại">
               <RefreshCw className={cn("size-4", dangTai && "animate-spin")} />
             </button>
+            {laChu && (
+              <Link href="/admin/hop-thu/cai-dat" className="flex h-9 items-center rounded-md bg-neutral-100 px-2.5 dark:bg-neutral-800" title="Cài đặt kênh">
+                <Settings className="size-4" />
+              </Link>
+            )}
             {moLoc && (
               <div className="absolute top-12 right-2.5 left-2.5 z-10 space-y-2 rounded-lg border bg-white p-3 shadow-lg dark:bg-neutral-900">
                 <div className="flex flex-wrap gap-1.5">
@@ -300,7 +320,8 @@ export function HopThu() {
                 <div className="flex flex-wrap gap-1.5">
                   <button className={chip(loc.chuaXem)} onClick={() => setLoc({ ...loc, chuaXem: !loc.chuaXem })}>Chưa xem</button>
                   <button className={chip(loc.coSdt)} onClick={() => setLoc({ ...loc, coSdt: !loc.coSdt })}>Có SĐT</button>
-                  {soLoc > 0 && <button className="ml-auto text-xs text-neutral-500 underline" onClick={() => setLoc({ ...loc, kenh: "all", loai: "all", chuaXem: false, coSdt: false })}>Bỏ lọc</button>}
+                  <button className={chip(loc.anXong)} onClick={() => setLoc({ ...loc, anXong: !loc.anXong })}>Ẩn hội thoại đã xong</button>
+                  {soLoc > 0 && <button className="ml-auto text-xs text-neutral-500 underline" onClick={() => setLoc({ ...loc, kenh: "all", loai: "all", chuaXem: false, coSdt: false, anXong: false })}>Bỏ lọc</button>}
                 </div>
               </div>
             )}
@@ -308,6 +329,7 @@ export function HopThu() {
           {loiKenh.length > 0 && (
             <div className="bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
               {loiKenh.map((l) => <p key={l}>⚠ {l}</p>)}
+              {laChu && <Link href="/admin/hop-thu/cai-dat" className="font-medium underline">Mở Cài đặt kênh →</Link>}
             </div>
           )}
           <ul className="min-h-0 flex-1 overflow-y-auto">
@@ -330,7 +352,8 @@ export function HopThu() {
                     </p>
                     <div className="mt-1.5 flex items-center gap-2">
                       {h.tags.slice(0, 2).map((t) => <span key={t} className="rounded bg-neutral-100 px-1.5 text-[10px] dark:bg-neutral-800">{t}</span>)}
-                      {!h.daXem && <span className="size-2 rounded-full bg-red-500" />}
+                      {h.trangThai === "xong" && <span className="flex items-center gap-0.5 text-[10px] text-emerald-600"><Check className="size-3" />Xong</span>}
+                      {h.chuaDoc > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">{h.chuaDoc}</span>}
                       <span className="ml-auto text-neutral-400" title={h.loai === "COMMENT" ? "Bình luận" : "Inbox"}>
                         {h.loai === "COMMENT" ? <MessageCircle className="size-[18px]" /> : <Mail className="size-[18px]" />}
                       </span>
@@ -339,7 +362,7 @@ export function HopThu() {
                 </button>
               </li>
             ))}
-            {!dangTai && dsLoc.length === 0 && <li className="p-6 text-center text-sm text-neutral-500">Không có hội thoại nào (7 ngày gần nhất).</li>}
+            {!dangTai && dsLoc.length === 0 && <li className="p-6 text-center text-sm text-neutral-500">Không có hội thoại nào (30 ngày gần nhất).</li>}
           </ul>
         </aside>
 
@@ -359,13 +382,25 @@ export function HopThu() {
                     {ht.nguoiTraLoi ? ` · ${ht.nguoiTraLoi} trả lời gần nhất` : ""}
                   </p>
                 </div>
-                <a href={`https://pages.fm/${ht.pageId}?c_id=${encodeURIComponent(ht.id)}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900">
-                  Mở Pancake <ExternalLink className="size-3" />
-                </a>
+                <div className="flex items-center gap-1.5">
+                  <button onClick={() => thaoTac("chua_doc")} className="rounded-md border px-2 py-1 text-xs hover:bg-neutral-100 dark:hover:bg-neutral-800">Chưa đọc</button>
+                  <button
+                    onClick={() => thaoTac(ht.trangThai === "xong" ? "mo" : "xong")}
+                    className={cn("flex items-center gap-1 rounded-md border px-2 py-1 text-xs", ht.trangThai === "xong" ? "border-emerald-500 text-emerald-700" : "hover:bg-neutral-100 dark:hover:bg-neutral-800")}
+                  >
+                    <Check className="size-3.5" /> {ht.trangThai === "xong" ? "Đã xong" : "Xong"}
+                  </button>
+                </div>
               </header>
 
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#e9e4df] px-4 py-3 dark:bg-neutral-950">
                 {loiTin && <p className="text-xs text-red-600">⚠ {loiTin}</p>}
+                {ht.loai === "COMMENT" && bai && (
+                  <div className="my-2 flex flex-col items-center gap-1">
+                    <span className="text-xs text-neutral-500">Bài viết khách bình luận</span>
+                    <TepView t={{ loai: "bai", tieuDe: "", moTa: bai.noi_dung ?? "", anh: bai.anh, url: bai.link }} tuPage={false} />
+                  </div>
+                )}
                 {tin.map((m, i) => {
                   const ngayMoi = i === 0 || nhanNgay(tin[i - 1].luc) !== nhanNgay(m.luc);
                   return (
@@ -389,16 +424,25 @@ export function HopThu() {
                                 )}
                               >
                                 {m.tep.filter((t) => t.loai === "trich").map((t, j) => <TepView key={j} t={t} tuPage={m.tuPage} />)}
-                                {m.noiDung && <p className="break-words whitespace-pre-wrap">{m.noiDung}</p>}
+                                {m.noiDung && <p className={cn("break-words whitespace-pre-wrap", m.daXoa && "line-through opacity-60")}>{m.noiDung}</p>}
                               </div>
                             )}
                             <span className="flex items-center gap-2 px-1 text-[11px] text-neutral-500">
                               {m.tuPage ? `${m.nguoi} · ` : ""}
                               {gioVN(new Date(m.luc))}
-                              {ht.loai === "COMMENT" && !m.tuPage && (
-                                <button className="font-medium text-[#4a6cc9] hover:underline" onClick={() => { setTraLoi(m); oSoan.current?.focus(); }}>
-                                  Trả lời
-                                </button>
+                              {m.daXoa && <span className="text-red-600">đã xóa</span>}
+                              {m.an && !m.daXoa && <span className="text-amber-600">đang ẩn</span>}
+                              {ht.loai === "COMMENT" && !m.daXoa && (
+                                <>
+                                  {!m.tuPage && (
+                                    <button className="font-medium text-[#4a6cc9] hover:underline" onClick={() => { setTraLoi(m); oSoan.current?.focus(); }}>
+                                      Trả lời
+                                    </button>
+                                  )}
+                                  <button className="hover:underline" onClick={() => thaoTac(m.daThich ? "bo_thich" : "thich", m.id)}>{m.daThich ? "Bỏ thích" : "Thích"}</button>
+                                  {!m.tuPage && <button className="hover:underline" onClick={() => thaoTac(m.an ? "hien" : "an", m.id)}>{m.an ? "Hiện" : "Ẩn"}</button>}
+                                  {laChu && <button className="text-red-600 hover:underline" onClick={() => thaoTac("xoa", m.id)}>Xóa</button>}
+                                </>
                               )}
                             </span>
                           </div>
@@ -433,10 +477,15 @@ export function HopThu() {
               </div>
 
               <div className="border-t px-3 py-2">
+                {ht.loai === "INBOX" && ht.ngoai24h && (
+                  <p className="mb-1.5 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
+                    Đã quá 24 giờ từ tin cuối của khách: Facebook có thể chặn tin page gửi. Nếu bị chặn, gọi SĐT hoặc chờ khách nhắn lại.
+                  </p>
+                )}
                 {ht.loai === "COMMENT" && (
                   <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs">
                     <button className={chip(!nhanRieng)} onClick={() => setNhanRieng(false)}>Trả lời bình luận</button>
-                    <button className={chip(nhanRieng)} onClick={() => setNhanRieng(true)} disabled={!ht.postId}>Nhắn riêng (inbox)</button>
+                    <button className={chip(nhanRieng)} onClick={() => setNhanRieng(true)}>Nhắn riêng (inbox)</button>
                     {binhLuanDich && (
                       <span className="flex min-w-0 items-center gap-1 text-neutral-500">
                         → “<span className="max-w-60 truncate">{binhLuanDich.noiDung || "bình luận"}</span>”
