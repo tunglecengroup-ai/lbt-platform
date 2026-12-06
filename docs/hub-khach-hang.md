@@ -40,3 +40,10 @@ Chỉ máy chủ (service role) gọi được hàm hub_*; anon/authenticated b�
 ## Đã thử (Postgres 17 cục bộ, schema + 14 migration cũ + dữ liệu mẫu)
 Chạy 2 lần không trùng; ghép +84/0 đúng; email trùng khác SĐT ra ghep_trung;
 thanh toán → da_mua + cộng tiền; mở khóa → dang_hoc; anon gọi hub_ghi bị từ chối.
+
+## GĐ2 (06/12/2026) — đã nối
+- Khóa API "LBT Hub - dong bo (cskh-da-kenh, Sheet lead)" (prefix `lbt_live_wqOM`) — dùng chung cho 2 công cụ dưới.
+- `D:\Git\data-khach-hang\dong_bo_hub.py`: lead Sheet → `gui_form` (+ `vao_nhom_zalo`). Đã chạy: 1 lead thật (5 dòng còn lại là thử/thiếu liên hệ).
+- `D:\Git\cskh-da-kenh\cskh.py` → `hub_ghi()`: chat/bình luận/SĐT khách.
+- Bot chat web (/api/tro-ly) đã tự lưu bảng leads → trigger hub_leads ghi sẵn, không cần sửa.
+- `gui_form` qua /api/v1/su-kien KHÔNG kích hoạt chuỗi chăm sóc (khác /api/v1/leads).
