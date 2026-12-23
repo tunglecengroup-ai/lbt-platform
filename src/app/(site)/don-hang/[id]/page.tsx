@@ -9,7 +9,7 @@ import { TrackEvent } from "@/components/track-event";
 import { TikTokPixel } from "@/components/analytics";
 import { getOffer, getSlots, secondsLeft } from "@/lib/slots";
 import { ScrollTop } from "./hold-client";
-import { zaloGroup } from "@/lib/zalo-groups";
+import { ADVANCED_COURSE, zaloGroup } from "@/lib/zalo-groups";
 import { HoldBar, HoldExpired, OtoPanel } from "./hold-panels";
 
 /** Chỉ bắn Purchase cho đơn vừa trả trong 24 giờ (mở lại đơn cũ không tính thêm) */
@@ -28,8 +28,10 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
   // Đơn gói thành viên: hiển thị tên gói, vào học ở trang "Khóa của tôi"
   const base = order.courses ?? (order.membership_plans ? { title: order.membership_plans.name, slug: "" } : null);
 
-  // Đơn có mua thêm combo: hiện đủ tên, vào học ở trang "Khóa của tôi"
-  const course = base && order.oto_status === "accepted" ? { title: `${base.title} + combo mua thêm`, slug: "" } : base;
+  // Đơn có mua thêm khóa: hiện đủ tên, vào học ở trang "Khóa của tôi"
+  const extraIds = order.oto_status === "accepted" ? (order.extra_course_ids ?? []) : [];
+  const { data: extras } = extraIds.length ? await db.from("courses").select("title, slug").in("id", extraIds) : { data: null };
+  const course = base && extras?.length ? { title: [base.title, ...extras.map((c) => c.title)].join(" + "), slug: "" } : base;
 
   const tiktok = order.landing_pages?.slug === "ads99a" ? <TikTokPixel /> : null;
 
@@ -37,7 +39,7 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
     return (
       <main className="mx-auto max-w-lg px-4 py-12">
         {tiktok}
-        <PaidPanel email={order.customer_email ?? ""} courseSlug={course?.slug ?? ""} courseTitle={course?.title ?? ""} orderId={order.id} zalo={zaloGroup(order.landing_pages?.slug, order.oto_status === "accepted")} autoOpen={!!order.paid_at && paidRecently(order.paid_at)} />
+        <PaidPanel email={order.customer_email ?? ""} courseSlug={course?.slug ?? ""} courseTitle={course?.title ?? ""} orderId={order.id} zalo={zaloGroup(order.landing_pages?.slug, !!extras?.some((c) => c.slug === ADVANCED_COURSE))} autoOpen={!!order.paid_at && paidRecently(order.paid_at)} />
         {order.amount_vnd > 0 && order.paid_at && paidRecently(order.paid_at) && (
           <TrackEvent
             event="purchase"

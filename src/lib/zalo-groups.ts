@@ -6,7 +6,10 @@ const ADS99A = {
   advanced: { name: "Nhóm Zalo Chuyên Sâu", url: "https://zalo.me/g/qphkuivh1hcfazffxktc" },
 };
 
-export function zaloGroup(landingSlug: string | undefined, boughtCombo: boolean) {
+/** Mua thêm khóa này thì vào nhóm Chuyên Sâu; chỉ mua thêm AI thì vẫn vào nhóm Cơ Bản */
+export const ADVANCED_COURSE = "facebook-ads-chuyen-sau-tu-a-z";
+
+export function zaloGroup(landingSlug: string | undefined, boughtAdvanced: boolean) {
   if (landingSlug !== "ads99a") return null;
-  return boughtCombo ? ADS99A.advanced : ADS99A.basic;
+  return boughtAdvanced ? ADS99A.advanced : ADS99A.basic;
 }

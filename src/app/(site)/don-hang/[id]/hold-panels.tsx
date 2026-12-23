@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { LandingOffer, SlotState } from "@/lib/slots";
 import { formatVND } from "@/lib/utils";
-import { HoldTimer, OtoAnswer, ScrollTop } from "./hold-client";
+import { HoldTimer, OtoAnswer, ScrollTop, type OtoOption } from "./hold-client";
 
 export function HoldBar({ seconds, slots }: { seconds: number; slots: SlotState | null }) {
   return (
@@ -22,58 +22,30 @@ const PITCH: Record<string, string> = {
   "ai-business-mastery": "Dùng AI làm nội dung, ảnh, video, theo dõi quảng cáo và chăm sóc khách. Không cần biết code.",
 };
 
-/** Giá mua lẻ từng khóa: giá niêm yết và giá đang giảm */
-const SINGLE: Record<string, { list: number; sale: number }> = {
-  "facebook-ads-chuyen-sau-tu-a-z": { list: 2_868_000, sale: 999_000 },
-  "ai-business-mastery": { list: 2_868_000, sale: 999_000 },
+/** Giá gạch của từng khóa trong lời mời */
+const LIST_PRICE: Record<string, number> = {
+  "facebook-ads-chuyen-sau-tu-a-z": 2_868_000,
+  "ai-business-mastery": 3_868_000,
 };
 
-/** Lời mời combo, hiện 1 lần ngay sau khi giữ chỗ */
+/** Lời mời mua thêm, hiện 1 lần ngay sau khi giữ chỗ: chọn từng khóa hoặc cả hai, cùng một giá */
 export async function OtoPanel({ orderId, baseTitle, baseAmount, offer, seconds }: { orderId: string; baseTitle: string; baseAmount: number; offer: LandingOffer; seconds: number }) {
   const db = createAdminSupabase();
-  const { data: courses } = await db.from("courses").select("id, slug, title, subtitle, lessons(count)").in("id", offer.oto_course_ids);
+  const { data: courses } = await db.from("courses").select("id, slug, title, subtitle, price_vnd").in("id", offer.oto_course_ids);
   const list = offer.oto_course_ids.flatMap((id) => (courses ?? []).filter((c) => c.id === id));
   const price = offer.oto_price_vnd ?? 0;
+  const options: OtoOption[] = list.map((c) => ({ ids: [c.id], title: c.title, note: PITCH[c.slug] ?? c.subtitle ?? "", list: LIST_PRICE[c.slug] ?? c.price_vnd }));
+  if (list.length > 1) {
+    options.push({ ids: list.map((c) => c.id), title: `Cả ${list.length} khóa: Chuyên Sâu và AI`, note: "Học quảng cáo chuyên sâu, đồng thời dùng AI làm nội dung và chăm sóc khách.", list: offer.oto_compare_vnd ?? price * list.length, best: true });
+  }
   return (
     <section className="mx-auto max-w-xl rounded-2xl border border-zinc-200 bg-white p-5 text-[#14213d] shadow-xl sm:p-8">
       <ScrollTop screen="moi-combo" />
       {/* Bong bóng chat che giá trên điện thoại */}
       <style>{"[data-chat-buttons]{display:none}"}</style>
-      <h1 className="text-2xl leading-tight font-bold text-balance sm:text-3xl">Học thêm phần chuyên sâu và AI, chỉ {formatVND(price)} cho cả hai khóa</h1>
-      <p className="mt-3 leading-relaxed text-zinc-700">
-        Lời mời này chỉ hiện một lần, ngay lúc này. Anh/chị bỏ qua hoặc hết giờ giữ chỗ thì mỗi khóa trở về giá mua lẻ.
-      </p>
-      <ul className="mt-5 divide-y divide-zinc-200 border-y border-zinc-200">
-        {list.map((c) => {
-          const n = (c.lessons as unknown as { count: number }[] | null)?.[0]?.count ?? 0;
-          return (
-            <li key={c.id} className="py-4">
-              <p className="text-lg font-bold">{c.title}{n > 0 && <span className="ml-2 text-sm font-medium text-zinc-600">{n} bài</span>}</p>
-              <p className="mt-0.5 text-zinc-700">{PITCH[c.slug] ?? c.subtitle}</p>
-              {SINGLE[c.slug] && (
-                <p className="mt-2 tabular-nums">
-                  <span className="text-zinc-700">Mua lẻ </span>
-                  <s className="mx-1 text-zinc-500">{formatVND(SINGLE[c.slug].list)}</s>
-                  <b>{formatVND(SINGLE[c.slug].sale)}</b>
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-5 rounded-xl bg-[#ffd23f] px-4 py-3 text-center">
-        <p className="font-semibold">Mua kèm ngay chỉ còn</p>
-        <p className="text-3xl leading-tight font-bold tabular-nums text-[#b42318]">{formatVND(price)}<span className="text-xl text-[#14213d]"> / {list.length} khóa</span></p>
-      </div>
-      <dl className="mt-5 space-y-1.5">
-        <div className="flex justify-between gap-4"><dt>{baseTitle}</dt><dd className="shrink-0 tabular-nums">{formatVND(baseAmount)}</dd></div>
-        <div className="flex justify-between gap-4">
-          <dt>Mua kèm {list.length} khóa</dt>
-          <dd className="shrink-0 tabular-nums">{offer.oto_compare_vnd && <s className="mr-2 text-zinc-500">{formatVND(offer.oto_compare_vnd)}</s>}<b className="text-[#d92d20]">{formatVND(price)}</b></dd>
-        </div>
-        <div className="flex justify-between gap-4 border-t border-zinc-200 pt-2 text-lg font-bold"><dt>Tổng nếu mua kèm</dt><dd className="shrink-0 tabular-nums">{formatVND(baseAmount + price)}</dd></div>
-      </dl>
-      <OtoAnswer orderId={orderId} price={formatVND(price)} count={list.length} seconds={seconds} />
+      <h1 className="text-2xl leading-tight font-bold text-balance sm:text-3xl">Học thêm Chuyên Sâu và AI, chỉ {formatVND(price)}</h1>
+      <p className="mt-3 leading-relaxed text-zinc-700">Lời mời này chỉ hiện một lần, ngay lúc này. Anh/chị bỏ qua hoặc hết giờ giữ chỗ thì ưu đãi không hiện lại.</p>
+      <OtoAnswer orderId={orderId} options={options} price={price} baseTitle={baseTitle} baseAmount={baseAmount} seconds={seconds} />
     </section>
   );
 }
