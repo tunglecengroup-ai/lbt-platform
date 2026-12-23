@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { TrackItem } from "@/lib/track";
 import { LandingCheckoutForm } from "@/components/landing/landing-client";
+import { ExitPopup } from "@/components/landing/exit-popup";
 
 type Slots = { total: number; sold: number; held: number; remaining: number };
 const SlotContext = createContext<Slots | null>(null);
@@ -54,6 +55,20 @@ export function StickyHold() {
     <a href="#dang-ky" className="fixed inset-x-3 bottom-3 z-40 flex h-14 items-center justify-center rounded-lg bg-[#d92d20] text-lg font-bold text-white shadow-2xl md:hidden">
       Giữ Chỗ Ngay
     </a>
+  );
+}
+
+/** Popup khi khách sắp rời trang. Chỉ có khi còn chỗ thật; số chỗ đọc từ máy chủ. */
+export function SlotExitPopup({ price, after }: { price: string; after: string | null }) {
+  const s = useContext(SlotContext);
+  if (!s || s.remaining === 0) return null;
+  return (
+    <ExitPopup id="ads99a" idleSeconds={40} stayText="Giữ Chỗ Ngay" focusForm title={<>Còn {s.remaining}/{s.total} chỗ giá {price}</>}>
+      <p>Anh/chị chưa giữ chỗ. Nếu thoát ra bây giờ, chỗ này có thể thuộc về người khác.</p>
+      <p>
+        Đủ {s.total} người là ưu đãi đóng, anh/chị sẽ không còn được hưởng giá này{after && <> và học phí về <b className="text-[#14213d]">{after}</b></>}.
+      </p>
+    </ExitPopup>
   );
 }
 

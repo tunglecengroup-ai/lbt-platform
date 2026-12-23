@@ -88,7 +88,7 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
       <main className="mx-auto max-w-3xl px-4 py-6 md:py-10">
         {tracking}
         <HoldBar seconds={hold} slots={slots} />
-        <OtoPanel orderId={order.id} baseTitle={base?.title ?? ""} baseAmount={order.amount_vnd} offer={offer} />
+        <OtoPanel orderId={order.id} baseTitle={base?.title ?? ""} baseAmount={order.amount_vnd} offer={offer} seconds={hold} />
       </main>
     );
   }

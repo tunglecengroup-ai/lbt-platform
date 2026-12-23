@@ -1,5 +1,5 @@
 import type { LandingCtx } from "@/components/landing/landing-view";
-import { SlotCount, SlotProvider, SlotTicket, StickyHold } from "@/components/landing/slot-client";
+import { SlotCount, SlotExitPopup, SlotProvider, SlotTicket, StickyHold } from "@/components/landing/slot-client";
 import { TikTokPixel } from "@/components/analytics";
 import { formatVND } from "@/lib/utils";
 
@@ -147,6 +147,7 @@ export function Ads99aView({ ctx }: { ctx: LandingCtx }) {
         </section>
       </div>
       <StickyHold />
+      <SlotExitPopup price={formatVND(ctx.price)} after={ctx.compare ? formatVND(ctx.compare) : null} />
     </SlotProvider>
   );
 }
