@@ -6,6 +6,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { LESSON_PUBLIC_COLUMNS, type CourseRow, type LessonRow, type ReviewRow } from "@/lib/types";
 import { LandingView, type LandingCtx } from "@/components/landing/landing-view";
 import { LandingTracker } from "@/components/landing/landing-client";
+import { Ads99aView } from "@/components/landing/ads99a-view";
 import { BRAND } from "@/lib/site";
 
 /** Đọc trang + khóa/gói. allowDraft = cho xem bản nháp (chỉ route xem trước của admin) */
@@ -72,18 +73,18 @@ export function LandingScreen({ landing, ctx }: NonNullable<Awaited<ReturnType<t
       )}
       <LandingTracker landingId={landing.id} item={ctx.item} preview={ctx.preview} />
       <main>
-        <LandingView blocks={landing.sections} ctx={ctx} />
+        {landing.slug === "ads99a" ? <Ads99aView ctx={ctx} /> : <LandingView blocks={landing.sections} ctx={ctx} />}
       </main>
       <footer className="bg-zinc-950 px-4 py-8 text-center text-sm text-zinc-400">
         © {new Date().getFullYear()} {BRAND.name} · <Link href="/" className="underline">hoc.lebatung.com</Link>
       </footer>
       {/* Nút đăng ký nổi trên điện thoại */}
-      <a
+      {landing.slug !== "ads99a" && <a
         href="#dang-ky"
         className="fixed inset-x-3 bottom-3 z-40 flex h-12 items-center justify-center rounded-full bg-[var(--lp)] font-bold text-white shadow-2xl md:hidden"
       >
         ĐĂNG KÝ NGAY
-      </a>
+      </a>}
     </div>
   );
 }

@@ -53,7 +53,37 @@ export function PaymentWatcher({ orderId }: { orderId: string }) {
   );
 }
 
-export function PaidPanel({ email, courseSlug, courseTitle }: { email: string; courseSlug: string; courseTitle: string }) {
+type ZaloGroup = { name: string; url: string };
+
+/** Vừa trả tiền xong thì tự mở nhóm Zalo sau vài giây, mỗi đơn 1 lần. Nút luôn còn để bấm lại. */
+function ZaloJoin({ orderId, group, autoOpen }: { orderId: string; group: ZaloGroup; autoOpen: boolean }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const key = `zalo-${orderId}`;
+    if (!autoOpen || sessionStorage.getItem(key)) return;
+    let s = 5;
+    const t = setInterval(() => {
+      setLeft(--s);
+      if (s > 0) return;
+      clearInterval(t);
+      sessionStorage.setItem(key, "1");
+      window.location.assign(group.url);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [orderId, group.url, autoOpen]);
+  return (
+    <div className="mt-6">
+      <a href={group.url} className="flex h-14 w-full items-center justify-center rounded-lg bg-[#0068ff] text-lg font-bold text-white transition hover:bg-[#0057d6]">
+        Vào {group.name}
+      </a>
+      <p className="text-muted-foreground mt-2 text-sm" aria-live="polite">
+        {left ? `Tự mở nhóm sau ${left} giây. ` : ""}Bấm Tham gia trong Zalo để vào nhóm.
+      </p>
+    </div>
+  );
+}
+
+export function PaidPanel({ email, courseSlug, courseTitle, orderId, zalo, autoOpen = false }: { email: string; courseSlug: string; courseTitle: string; orderId: string; zalo?: ZaloGroup | null; autoOpen?: boolean }) {
   const loginHref = learnHref(`/hoc/dang-nhap?email=${encodeURIComponent(email)}&from=${encodeURIComponent(courseSlug ? `/hoc/${courseSlug}` : "/hoc")}`);
   return (
     <Card className="p-8 text-center">
@@ -65,7 +95,8 @@ export function PaidPanel({ email, courseSlug, courseTitle }: { email: string; c
         Khóa <b className="text-foreground">{courseTitle}</b> đã được mở cho tài khoản{" "}
         <b className="text-foreground">{email}</b>.
       </p>
-      <Button asChild className="mt-6 h-12 w-full text-base">
+      {zalo && <ZaloJoin orderId={orderId} group={zalo} autoOpen={autoOpen} />}
+      <Button asChild variant={zalo ? "outline" : undefined} className="mt-6 h-12 w-full text-base">
         <Link href={loginHref}>Vào học ngay</Link>
       </Button>
       <p className="text-muted-foreground mt-3 text-xs">

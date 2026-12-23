@@ -5,8 +5,14 @@ import { redirect } from "next/navigation";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { cleanUtm, getLandingById } from "@/lib/landing";
 import { createOrder, fulfillOrder } from "@/lib/orders";
+import { CONSENT_ERROR, CONSENT_TEXT } from "@/lib/consent";
+import { findActiveHold, getSlots, SlotFullError } from "@/lib/slots";
 
 export type LandingCheckoutState = { error?: string };
+
+const FULL = "Các chỗ còn lại vừa có người giữ. Chỗ nào quá hạn thanh toán sẽ mở lại, anh/chị xem số chỗ trên trang nhé.";
+/** Trang bắt buộc phải có giữ chỗ (không bán khi chưa đọc được số suất) */
+const SLOT_ONLY = new Set(["ads99a"]);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,6 +28,10 @@ export async function landingCheckout(_prev: LandingCheckoutState, form: FormDat
   const landing = await getLandingById(String(form.get("landing_id") ?? ""));
   if (!landing || !landing.is_published) return { error: "Trang đăng ký đã đóng" };
 
+  // Chặn ở máy chủ: không đồng ý thì không tạo đơn, không khóa chỗ, không lưu thông tin
+  const needConsent = SLOT_ONLY.has(landing.slug);
+  if (needConsent && form.get("consent") !== "yes") return { error: CONSENT_ERROR };
+
   const db = createAdminSupabase();
   let item: { courseId?: string; planId?: string; title: string; price: number } | null = null;
   if (landing.plan_id) {
@@ -34,10 +44,22 @@ export async function landingCheckout(_prev: LandingCheckoutState, form: FormDat
   if (!item) return { error: "Trang chưa gắn khóa học — báo quản trị viên" };
   const amount = landing.price_vnd ?? item.price;
 
+  // Trang có giữ chỗ: khách đang giữ thì quay lại đúng đơn đó, không khóa thêm suất
+  const slots = await getSlots(landing.id);
+  if (!slots && SLOT_ONLY.has(landing.slug)) return { error: "Hệ thống giữ chỗ đang bận, anh/chị thử lại sau ít phút" };
+  if (slots) {
+    const hold = await findActiveHold(landing.id, email, phone);
+    if (hold?.same) redirect(`/don-hang/${hold.id}`);
+    if (hold) return { error: "Số điện thoại hoặc email này đang giữ 1 chỗ. Vui lòng điền đúng thông tin lúc trước để thanh toán tiếp." };
+    if (slots.remaining <= 0) return { error: FULL };
+  }
+
   const utm: Record<string, unknown> = {};
   for (const [k, v] of form.entries()) if (k.startsWith("utm_")) utm[k] = v;
 
-  const order = await createOrder({
+  let order;
+  try {
+    order = await createOrder({
     courseId: item.courseId,
     planId: item.planId,
     itemTitle: item.title,
@@ -48,7 +70,13 @@ export async function landingCheckout(_prev: LandingCheckoutState, form: FormDat
     attribution: await readAttribution(),
     landingId: landing.id,
     utm: cleanUtm(utm),
-  });
+    holdSlot: !!slots,
+    consentText: needConsent ? CONSENT_TEXT : undefined,
+    });
+  } catch (e) {
+    if (e instanceof SlotFullError) return { error: FULL };
+    throw e;
+  }
   if (amount === 0) await fulfillOrder(order.id, "free");
   redirect(`/don-hang/${order.id}`);
 }

@@ -6,6 +6,10 @@ import { formatVND } from "@/lib/utils";
 import type { OrderRow } from "@/lib/types";
 import { CopyValue, PaidPanel, PaymentWatcher } from "./order-client";
 import { TrackEvent } from "@/components/track-event";
+import { getOffer, getSlots, secondsLeft } from "@/lib/slots";
+import { ScrollTop } from "./hold-client";
+import { zaloGroup } from "@/lib/zalo-groups";
+import { HoldBar, HoldExpired, OtoPanel } from "./hold-panels";
 
 /** Chỉ bắn Purchase cho đơn vừa trả trong 24 giờ (mở lại đơn cũ không tính thêm) */
 const paidRecently = (iso: string) => new Date().getTime() - new Date(iso).getTime() < 86_400_000;
@@ -17,16 +21,19 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const db = createAdminSupabase();
-  const { data } = await db.from("orders").select("*, courses(title, slug), membership_plans(name)").eq("id", id).maybeSingle();
+  const { data } = await db.from("orders").select("*, courses(title, slug), membership_plans(name), landing_pages(slug)").eq("id", id).maybeSingle();
   if (!data) notFound();
-  const order = data as OrderRow & { courses: { title: string; slug: string } | null; membership_plans: { name: string } | null };
+  const order = data as OrderRow & { courses: { title: string; slug: string } | null; membership_plans: { name: string } | null; landing_pages: { slug: string } | null };
   // Đơn gói thành viên: hiển thị tên gói, vào học ở trang "Khóa của tôi"
-  const course = order.courses ?? (order.membership_plans ? { title: order.membership_plans.name, slug: "" } : null);
+  const base = order.courses ?? (order.membership_plans ? { title: order.membership_plans.name, slug: "" } : null);
+
+  // Đơn có mua thêm combo: hiện đủ tên, vào học ở trang "Khóa của tôi"
+  const course = base && order.oto_status === "accepted" ? { title: `${base.title} + combo mua thêm`, slug: "" } : base;
 
   if (order.status === "paid") {
     return (
       <main className="mx-auto max-w-lg px-4 py-12">
-        <PaidPanel email={order.customer_email ?? ""} courseSlug={course?.slug ?? ""} courseTitle={course?.title ?? ""} />
+        <PaidPanel email={order.customer_email ?? ""} courseSlug={course?.slug ?? ""} courseTitle={course?.title ?? ""} orderId={order.id} zalo={zaloGroup(order.landing_pages?.slug, order.oto_status === "accepted")} autoOpen={!!order.paid_at && paidRecently(order.paid_at)} />
         {order.amount_vnd > 0 && order.paid_at && paidRecently(order.paid_at) && (
           <TrackEvent
             event="purchase"
@@ -48,10 +55,32 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
     );
   }
 
+  const hold = order.hold_expires_at ? secondsLeft(order.hold_expires_at) : null;
+  if (hold === 0) {
+    return (
+      <main className="px-4 py-14">
+        <HoldExpired code={order.code} backHref={order.landing_pages ? `/l/${order.landing_pages.slug}` : "/"} />
+        <div className="mt-6 flex justify-center"><PaymentWatcher orderId={order.id} /></div>
+      </main>
+    );
+  }
+  const [slots, offer] = hold && order.landing_id
+    ? await Promise.all([getSlots(order.landing_id), order.oto_status === "offered" ? getOffer(order.landing_id) : null])
+    : [null, null];
+  if (hold && offer) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-6 md:py-10">
+        <HoldBar seconds={hold} slots={slots} />
+        <OtoPanel orderId={order.id} baseTitle={base?.title ?? ""} baseAmount={order.amount_vnd} offer={offer} />
+      </main>
+    );
+  }
+
   const bank = bankInfo();
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 md:py-12">
+      {hold ? <><ScrollTop screen="ma-qr" /><HoldBar seconds={hold} slots={slots} /></> : null}
       <h1 className="text-center text-2xl font-semibold">Quét mã QR để thanh toán</h1>
       <p className="text-muted-foreground mt-1 text-center text-sm">
         Bước 2/2 — Quyền học được mở tự động ngay khi tiền về tài khoản.

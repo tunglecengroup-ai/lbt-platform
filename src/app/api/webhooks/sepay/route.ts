@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { extractOrderCode } from "@/lib/payment";
 import { fulfillOrder } from "@/lib/orders";
+import { claimSlot } from "@/lib/slots";
+import { notifyTelegram } from "@/lib/email";
 
 /**
  * Webhook SePay — ngân hàng báo có tiền vào -> tự mở khóa.
@@ -67,7 +69,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, matched: false });
   }
 
-  const { data: order } = await db.from("orders").select("id, amount_vnd, status").eq("code", code).maybeSingle();
+  const { data: order } = await db.from("orders").select("*").eq("code", code).maybeSingle();
   if (!order) {
     await setResult("no_order");
     return NextResponse.json({ success: true, matched: false });
@@ -79,6 +81,13 @@ export async function POST(request: Request) {
   if (amount < order.amount_vnd) {
     // Chuyển thiếu -> để admin xử lý tay
     await setResult("amount_mismatch", order.id);
+    return NextResponse.json({ success: true, matched: false });
+  }
+
+  // Đơn giữ chỗ: tiền về trễ mà còn suất thì vẫn nhận; hết suất thì KHÔNG tự mở khóa, báo admin xử lý tay
+  if (order.hold_expires_at && (order.status !== "pending" || !(await claimSlot(order.id)))) {
+    await setResult("slot_expired", order.id);
+    await notifyTelegram(`Tiền về nhưng đơn ${code} đã quá giờ giữ chỗ và hết suất: ${amount.toLocaleString("vi-VN")}đ. Cần hoàn tiền hoặc xác nhận tay trong Admin → Đơn hàng.`);
     return NextResponse.json({ success: true, matched: false });
   }
 

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { track, type TrackItem } from "@/lib/track";
 import { UTM_KEYS, type Utm } from "@/lib/landing-blocks";
+import { CONSENT_ERROR, CONSENT_NOTE, CONSENT_TEXT } from "@/lib/consent";
 import { landingCheckout, type LandingCheckoutState } from "@/app/l/[slug]/actions";
 
 // ---------- Nguồn khách (UTM) + mã người xem ----------
@@ -85,11 +86,20 @@ export function LandingCheckoutForm({
   buttonText,
   item,
   preview,
+  pendingText = "Đang tạo đơn…",
+  note = "🔒 Thông tin của bạn được bảo mật. Bước sau quét mã QR chuyển khoản, kích hoạt tự động.",
+  disabled,
+  consent,
 }: {
   landingId: string;
   buttonText: string;
   item: TrackItem;
   preview?: boolean;
+  pendingText?: string;
+  note?: string;
+  disabled?: boolean;
+  /** Bắt buộc tích ô đồng ý chia sẻ thông tin (tích sẵn, khách bỏ tích thì không gửi được) */
+  consent?: boolean;
 }) {
   const [state, action, pending] = useActionState<LandingCheckoutState, FormData>(landingCheckout, {});
   const started = useRef(false);
@@ -112,15 +122,33 @@ export function LandingCheckoutForm({
       <input name="name" required autoComplete="name" placeholder="Họ và tên" aria-label="Họ và tên" className={inputClass} />
       <input name="phone" type="tel" required autoComplete="tel" placeholder="Số điện thoại / Zalo" aria-label="Số điện thoại" className={inputClass} />
       <input name="email" type="email" required autoComplete="email" placeholder="Email (dùng để đăng nhập học)" aria-label="Email" className={inputClass} />
+      {consent && (
+        <div className="pt-1">
+          <label className="flex cursor-pointer items-start gap-3 text-[13px] leading-snug text-zinc-700">
+            <input
+              type="checkbox"
+              name="consent"
+              value="yes"
+              defaultChecked
+              required
+              onInvalid={(e) => e.currentTarget.setCustomValidity(CONSENT_ERROR)}
+              onChange={(e) => e.currentTarget.setCustomValidity("")}
+              className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--lp)]"
+            />
+            <span>{CONSENT_TEXT}</span>
+          </label>
+          <p className="mt-1.5 pl-8 text-[13px] font-medium text-zinc-900">{CONSENT_NOTE}</p>
+        </div>
+      )}
       {state.error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
       <button
         type="submit"
-        disabled={pending || preview}
+        disabled={pending || preview || disabled}
         className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--lp)] text-lg font-bold text-white shadow-lg transition hover:brightness-110 disabled:opacity-60"
       >
-        {pending ? <><LoaderCircle className="size-5 animate-spin" /> Đang tạo đơn…</> : preview ? "Xem trước — không gửi được" : buttonText}
+        {pending ? <><LoaderCircle className="size-5 animate-spin" /> {pendingText}</> : preview ? "Xem trước — không gửi được" : buttonText}
       </button>
-      <p className="text-center text-xs text-zinc-500">🔒 Thông tin của bạn được bảo mật. Bước sau quét mã QR chuyển khoản, kích hoạt tự động.</p>
+      <p className="text-center text-xs text-zinc-500">{note}</p>
     </form>
   );
 }

@@ -9,6 +9,7 @@ import { formatVND } from "@/lib/utils";
 import { sendMetaPurchase } from "@/lib/meta-capi";
 import { orderSourceColumns } from "@/lib/attribution";
 import { channelFromSource, type Attribution } from "@/lib/channels";
+import { claimSlot, SlotFullError } from "@/lib/slots";
 
 const normEmail = (e: string) => e.trim().toLowerCase();
 
@@ -26,6 +27,10 @@ export async function createOrder(input: {
   utm?: Partial<Record<"utm_source" | "utm_medium" | "utm_campaign" | "utm_content" | "utm_term", string>>;
   /** Nguồn khách đọc từ cookie (readAttribution) — kênh lần chạm gần nhất + lần đầu */
   attribution?: Attribution;
+  /** Trang có giữ chỗ: khóa 1 suất ngay khi tạo đơn, hết suất thì ném SlotFullError */
+  holdSlot?: boolean;
+  /** Câu đồng ý khách đã thấy khi gửi form (ô tích sẵn), lưu kèm giờ gửi */
+  consentText?: string;
 }) {
   const db = createAdminSupabase();
   for (let i = 0; i < 5; i++) {
@@ -41,6 +46,7 @@ export async function createOrder(input: {
         customer_phone: input.phone,
         status: "pending",
         landing_id: input.landingId ?? null,
+        ...(input.consentText ? { consent_text: input.consentText, consent_at: new Date().toISOString() } : {}),
         ...(input.attribution ? orderSourceColumns(input.attribution) : {}),
         ...(input.utm ?? {}),
         // UTM riêng của trang bán (nếu có) quyết định kênh của đơn
@@ -50,6 +56,17 @@ export async function createOrder(input: {
       .single();
     if (!error) {
       const order = data as OrderRow;
+      if (input.holdSlot) {
+        const held = await claimSlot(order.id).catch((e) => {
+          console.error("claimSlot", e);
+          return false;
+        });
+        if (!held) {
+          await db.from("orders").update({ status: "cancelled" }).eq("id", order.id);
+          throw new SlotFullError("Hết suất");
+        }
+        return order; // giữ 10 phút là hết hạn -> không đưa vào chuỗi nhắc thanh toán
+      }
       if (order.amount_vnd > 0) {
         await enqueueAutomation("order_pending", {
           email: order.customer_email ?? input.email,
@@ -170,7 +187,7 @@ export async function fulfillOrder(orderId: string, method: string, txRef?: stri
     if (!order) throw new Error("Không thấy đơn");
     return order as OrderRow; // đã xử lý trước đó (hoặc đơn bị hủy)
   }
-  const order = claimed as OrderRow & { plan_id: string | null };
+  const order = claimed as OrderRow & { plan_id: string | null; extra_course_ids?: string[] | null };
 
   try {
     let userId: string;
@@ -194,6 +211,16 @@ export async function fulfillOrder(orderId: string, method: string, txRef?: stri
       itemTitle = course.title;
       courseSlug = course.slug;
       userId = await grantCourse({ email: order.customer_email!, name: order.customer_name, phone: order.customer_phone, course });
+      // Khóa mua thêm trong cùng đơn (lời mời combo sau khi giữ chỗ)
+      const extra = order.extra_course_ids ?? [];
+      if (extra.length) {
+        const { data: more } = await db.from("courses").select("id, title, access_days, gr_campaign_id").in("id", extra);
+        if ((more ?? []).length !== extra.length) throw new Error("Combo có khóa không còn tồn tại");
+        for (const c of more!) {
+          await grantCourse({ email: order.customer_email!, name: order.customer_name, phone: order.customer_phone, course: c });
+        }
+        itemTitle = [itemTitle, ...more!.map((c) => c.title)].join(" + ");
+      }
     }
 
     const { data: updated } = await db.from("orders").update({ user_id: userId }).eq("id", orderId).select("*").single();

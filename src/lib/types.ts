@@ -51,6 +51,10 @@ export type OrderRow = {
   tx_reference: string | null;
   paid_at: string | null;
   created_at: string;
+  hold_expires_at?: string | null;
+  oto_status?: "none" | "offered" | "accepted" | "declined" | null;
+  extra_course_ids?: string[] | null;
+  landing_id?: string | null;
 };
 
 /** Cột bài học an toàn cho anon (không có ID video) */

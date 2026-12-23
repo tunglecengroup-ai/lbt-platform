@@ -202,11 +202,11 @@ export function ChatButtons() {
     { key: "messenger" as const, href: MESSENGER_URL, label: "Nhắn Fanpage", icon: <MessengerIcon />, bg: "bg-gradient-to-br from-[#00b2ff] via-[#006aff] to-[#a334fa]" },
   ];
 
-  if (HIDDEN(pathname)) return null;
+  if (HIDDEN(pathname) || pathname === "/l/ads99a") return null; // trang giữ chỗ: bong bóng chat che form trên điện thoại
   if (open) return <AiChat onClose={() => setOpen(false)} />;
 
   return (
-    <div className="fixed right-4 bottom-20 z-50 flex flex-col items-end gap-3 print:hidden">
+    <div data-chat-buttons className="fixed right-4 bottom-20 z-50 flex flex-col items-end gap-3 print:hidden">
       <button
         type="button"
         onClick={() => {

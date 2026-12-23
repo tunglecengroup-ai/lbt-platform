@@ -36,7 +36,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const [{ data }, { data: unmatched }] = await Promise.all([
     db.from("orders").select("*, courses(title), membership_plans(name)").order("created_at", { ascending: false }).limit(1000),
     db.from("payment_events").select("id, amount_vnd, content, result, created_at")
-      .in("result", ["no_order", "amount_mismatch"]).order("created_at", { ascending: false }).limit(20),
+      .in("result", ["no_order", "amount_mismatch", "slot_expired"]).order("created_at", { ascending: false }).limit(20),
   ]);
   const all = (data ?? []) as OrderListRow[];
   const paid = all.filter((o) => o.status === "paid");
@@ -76,7 +76,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
                 <li key={e.id} className="flex flex-wrap gap-3 px-4 py-2.5">
                   <span className="tabular font-semibold">{formatVND(e.amount_vnd)}</span>
                   <span className="text-muted-foreground flex-1">{e.content}</span>
-                  <Badge tone="warning">{e.result === "amount_mismatch" ? "Thiếu tiền" : "Không thấy mã đơn"}</Badge>
+                  <Badge tone="warning">{e.result === "amount_mismatch" ? "Thiếu tiền" : e.result === "slot_expired" ? "Quá giờ giữ chỗ" : "Không thấy mã đơn"}</Badge>
                   <span className="text-muted-foreground text-xs">{timeAgo(e.created_at, now)}</span>
                 </li>
               ))}
