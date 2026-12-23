@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { LandingOffer, SlotState } from "@/lib/slots";
-import { ExitPopup } from "@/components/landing/exit-popup";
 import { formatVND } from "@/lib/utils";
-import { answerOto } from "./actions";
-import { HoldTimer, OtoButtons, ScrollTop } from "./hold-client";
+import { HoldTimer, OtoAnswer, ScrollTop } from "./hold-client";
 
 export function HoldBar({ seconds, slots }: { seconds: number; slots: SlotState | null }) {
   return (
@@ -75,14 +73,7 @@ export async function OtoPanel({ orderId, baseTitle, baseAmount, offer, seconds 
         </div>
         <div className="flex justify-between gap-4 border-t border-zinc-200 pt-2 text-lg font-bold"><dt>Tổng nếu mua kèm</dt><dd className="shrink-0 tabular-nums">{formatVND(baseAmount + price)}</dd></div>
       </dl>
-      <form action={answerOto}>
-        <input type="hidden" name="order_id" value={orderId} />
-        <OtoButtons />
-      </form>
-      <ExitPopup id={`combo-${orderId}`} idleSeconds={30} stayText="Xem Lại Ưu Đãi" title={<>Ưu đãi {formatVND(price)} cho {list.length} khóa chỉ có một lần</>}>
-        <p>Nếu thoát ra và để hết giờ giữ chỗ, anh/chị sẽ không còn được hưởng ưu đãi này. Mỗi khóa trở về giá mua lẻ.</p>
-        <p>Thời gian còn lại: <span className="text-xl text-[#d92d20]"><HoldTimer seconds={seconds} /></span></p>
-      </ExitPopup>
+      <OtoAnswer orderId={orderId} price={formatVND(price)} count={list.length} seconds={seconds} />
     </section>
   );
 }

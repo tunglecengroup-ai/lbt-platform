@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { TrackItem } from "@/lib/track";
 import { LandingCheckoutForm } from "@/components/landing/landing-client";
-import { ExitPopup } from "@/components/landing/exit-popup";
+import { openPopup, Popup, useExitIntent } from "@/components/landing/exit-popup";
 
 type Slots = { total: number; sold: number; held: number; remaining: number };
 const SlotContext = createContext<Slots | null>(null);
@@ -58,17 +58,27 @@ export function StickyHold() {
   );
 }
 
-/** Popup khi khách sắp rời trang. Chỉ có khi còn chỗ thật; số chỗ đọc từ máy chủ. */
+/** Popup khi khách có ý định thoát trang đăng ký. Chỉ có khi còn chỗ thật; số chỗ đọc từ máy chủ. */
 export function SlotExitPopup({ price, after }: { price: string; after: string | null }) {
   const s = useContext(SlotContext);
+  const ref = useRef<HTMLDialogElement>(null);
+  useExitIntent("ads99a", () => openPopup(ref));
   if (!s || s.remaining === 0) return null;
+  const goToForm = () => {
+    ref.current?.close();
+    document.getElementById("dang-ky")?.scrollIntoView();
+    document.querySelector<HTMLInputElement>("#dang-ky input[name=name]")?.focus({ preventScroll: true });
+  };
   return (
-    <ExitPopup id="ads99a" idleSeconds={40} stayText="Giữ Chỗ Ngay" focusForm title={<>Còn {s.remaining}/{s.total} chỗ giá {price}</>}>
-      <p>Anh/chị chưa giữ chỗ. Nếu thoát ra bây giờ, chỗ này có thể thuộc về người khác.</p>
-      <p>
-        Đủ {s.total} người là ưu đãi đóng, anh/chị sẽ không còn được hưởng giá này{after && <> và học phí về <b className="text-[#14213d]">{after}</b></>}.
-      </p>
-    </ExitPopup>
+    <Popup ref={ref} id="ads99a" title={<>Còn {s.remaining}/{s.total} chỗ giá {price}</>}>
+      <div className="mt-3 space-y-3 leading-relaxed text-zinc-700">
+        <p>Anh/chị chưa giữ chỗ. Nếu thoát ra bây giờ, chỗ này có thể thuộc về người khác.</p>
+        <p>
+          Đủ {s.total} người là ưu đãi đóng, anh/chị sẽ không còn được hưởng giá này{after && <> và học phí về <b className="text-[#14213d]">{after}</b></>}.
+        </p>
+      </div>
+      <button type="button" onClick={goToForm} className="mt-6 h-14 w-full cursor-pointer rounded-lg bg-[#d92d20] text-lg font-bold text-white transition hover:bg-[#b42318]">Giữ Chỗ Ngay</button>
+    </Popup>
   );
 }
 

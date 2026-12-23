@@ -1,74 +1,79 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 /**
- * Popup giữ khách, mỗi phiên hiện 1 lần cho mỗi `id`:
- *  • Máy tính: đưa chuột lên khỏi mép trên trang (sắp đóng tab / gõ địa chỉ khác)
+ * Gọi `onExit` khi khách có ý định thoát trang, mỗi phiên 1 lần cho mỗi `id`:
+ *  • Máy tính: đưa chuột ra khỏi mép trên trang (đóng tab, gõ địa chỉ khác)
+ *  • Điện thoại: đang đọc giữa trang thì vuốt ngược thật nhanh lên (để lộ thanh địa chỉ)
  *  • Mọi máy: rời sang tab, ứng dụng khác rồi quay lại
- *  • Điện thoại: ở lại `idleSeconds` giây mà chưa điền form (điện thoại không có dấu hiệu sắp thoát)
- * Không chặn nút Quay lại, không chặn đóng trang.
+ * Không chặn nút Quay lại (Google coi là spam), không chặn đóng trang, không hiện theo thời gian.
  */
-export function ExitPopup({ id, idleSeconds, title, children, stayText, focusForm }: {
-  id: string;
-  idleSeconds: number;
-  title: React.ReactNode;
-  children: React.ReactNode;
-  stayText: string;
-  /** Bấm nút chính thì đưa khách tới form #dang-ky */
-  focusForm?: boolean;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-
+export function useExitIntent(id: string, onExit: () => void) {
+  const handler = useRef(onExit);
+  useEffect(() => {
+    handler.current = onExit;
+  });
   useEffect(() => {
     const flag = `lbt_popup_${id}`;
-    const open = () => {
-      const d = ref.current;
-      if (!d || d.open) return;
+    const started = Date.now();
+    let left = false;
+    let lastTouch = 0;
+    let trail: { y: number; t: number }[] = [];
+
+    const fire = () => {
+      stop();
       try {
         if (sessionStorage.getItem(flag)) return;
         sessionStorage.setItem(flag, "1");
-      } catch {
-        // không lưu được thì gỡ hết để khỏi hiện lại nhiều lần
-      }
-      stop();
-      d.showModal();
+      } catch {}
+      handler.current();
     };
-    let ready = false;
-    let left = false;
+    const ready = () => Date.now() - started > 3000;
     const onMouseOut = (e: MouseEvent) => {
-      if (ready && !e.relatedTarget && e.clientY <= 0) open();
+      if (ready() && !e.relatedTarget && e.clientY <= 0) fire();
     };
     const onVisibility = () => {
-      if (document.hidden) left = ready;
-      else if (left) open();
+      if (document.hidden) left = ready();
+      else if (left) fire();
     };
-    const onIdle = () => {
-      const typing = document.activeElement?.matches("input, textarea");
-      const filled = [...document.querySelectorAll<HTMLInputElement>("#dang-ky input:not([type=hidden], [type=checkbox])")].some((i) => i.value);
-      if (!typing && !filled && !document.hidden) open();
+    const onTouch = () => {
+      lastTouch = Date.now();
     };
-    const arm = setTimeout(() => { ready = true; }, 4000);
-    const idle = window.matchMedia("(pointer: coarse)").matches ? setTimeout(onIdle, idleSeconds * 1000) : undefined;
+    // Khách bấm nút (nhảy tới form): cú cuộn sau đó không phải vuốt tay
+    const onClick = () => {
+      lastTouch = 0;
+    };
+    const onScroll = () => {
+      const now = Date.now();
+      const y = window.scrollY;
+      // Quãng đã vuốt lên trong nửa giây gần nhất. Chỉ tính cú vuốt tay, bấm nút nhảy tới form thì không
+      trail = [...trail.filter((p) => now - p.t < 500), { y, t: now }];
+      const up = Math.max(...trail.map((p) => p.y)) - y;
+      if (ready() && now - lastTouch < 800 && up > window.innerHeight * 0.8 && !document.activeElement?.matches("input, textarea")) fire();
+    };
     const stop = () => {
-      clearTimeout(arm);
-      clearTimeout(idle);
       document.removeEventListener("mouseout", onMouseOut);
       document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("touchmove", onTouch);
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("scroll", onScroll);
     };
     document.addEventListener("mouseout", onMouseOut);
     document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("touchmove", onTouch, { passive: true });
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return stop;
-  }, [id, idleSeconds]);
+  }, [id]);
+}
 
+export const openPopup = (ref: RefObject<HTMLDialogElement | null>) => {
+  if (ref.current && !ref.current.open) ref.current.showModal();
+};
+
+export function Popup({ ref, id, title, children }: { ref: RefObject<HTMLDialogElement | null>; id: string; title: React.ReactNode; children: React.ReactNode }) {
   const close = () => ref.current?.close();
-  const stay = () => {
-    close();
-    if (!focusForm) return;
-    document.getElementById("dang-ky")?.scrollIntoView();
-    document.querySelector<HTMLInputElement>("#dang-ky input[name=name]")?.focus({ preventScroll: true });
-  };
-
   return (
     <dialog
       ref={ref}
@@ -76,11 +81,10 @@ export function ExitPopup({ id, idleSeconds, title, children, stayText, focusFor
       onClick={(e) => e.target === e.currentTarget && close()}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 text-[#14213d] shadow-2xl backdrop:bg-[#0b1428]/70"
     >
-      <div className="p-6 sm:p-8">
-        <h2 id={`popup-${id}`} className="text-2xl leading-tight font-bold text-balance">{title}</h2>
-        <div className="mt-3 space-y-3 leading-relaxed text-zinc-700">{children}</div>
-        <button type="button" onClick={stay} className="mt-6 h-14 w-full cursor-pointer rounded-lg bg-[#d92d20] text-lg font-bold text-white transition hover:bg-[#b42318]">{stayText}</button>
-        <button type="button" onClick={close} className="mt-1 h-12 w-full cursor-pointer rounded-lg font-medium text-zinc-700 underline underline-offset-4 hover:bg-zinc-100">Đóng</button>
+      <div className="relative p-6 sm:p-8">
+        <h2 id={`popup-${id}`} className="pr-9 text-2xl leading-tight font-bold text-balance">{title}</h2>
+        {children}
+        <button type="button" onClick={close} aria-label="Đóng" className="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-full text-2xl leading-none text-zinc-500 hover:bg-zinc-100">×</button>
       </div>
     </dialog>
   );
