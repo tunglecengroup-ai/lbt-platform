@@ -3,23 +3,23 @@
 import { useEffect } from "react";
 import { track, type TrackItem } from "@/lib/track";
 
-/** Bắn 1 sự kiện khi trang hiện ra (đặt trong Server Component). purchase chỉ bắn 1 lần/đơn trên mỗi máy. */
+/** Bắn 1 sự kiện khi trang hiện ra (đặt trong Server Component). purchase, generate_lead chỉ bắn 1 lần/đơn trên mỗi máy. */
 export function TrackEvent(
   props:
     | { event: "view_item" | "begin_checkout"; item: TrackItem }
-    | { event: "purchase"; item: TrackItem; transactionId: string; value: number },
+    | { event: "purchase" | "generate_lead"; item: TrackItem; transactionId: string; value: number },
 ) {
-  const key = props.event === "purchase" ? props.transactionId : `${props.event}:${props.item.id}`;
+  const key = "transactionId" in props ? `${props.event}:${props.transactionId}` : `${props.event}:${props.item.id}`;
   useEffect(() => {
     // chờ gtag/fbq khởi tạo (afterInteractive)
     const t = setTimeout(() => {
-      if (props.event === "purchase") {
-        const flag = `lbt_purchase_${props.transactionId}`;
+      if ("transactionId" in props) {
+        const flag = `lbt_${props.event}_${props.transactionId}`;
         try {
           if (localStorage.getItem(flag)) return;
           localStorage.setItem(flag, "1");
         } catch {}
-        track("purchase", { transactionId: props.transactionId, value: props.value, item: props.item });
+        track(props.event, { transactionId: props.transactionId, value: props.value, item: props.item });
       } else {
         track(props.event, { item: props.item });
       }

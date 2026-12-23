@@ -1,5 +1,6 @@
 import type { LandingCtx } from "@/components/landing/landing-view";
 import { SlotCount, SlotProvider, SlotTicket, StickyHold } from "@/components/landing/slot-client";
+import { TikTokPixel } from "@/components/analytics";
 import { formatVND } from "@/lib/utils";
 
 /** Trang khóa mồi 99K có giữ chỗ (hoc.lebatung.com/l/ads99a). Giá + số suất lấy từ DB. */
@@ -46,6 +47,7 @@ export function Ads99aView({ ctx }: { ctx: LandingCtx }) {
   );
   return (
     <SlotProvider landingId={ctx.landingId}>
+      {!ctx.preview && <TikTokPixel />}
       <div className="text-[#14213d]">
         <p className="bg-[#ffd23f] px-4 py-2.5 text-center text-sm font-bold">
           {formatVND(ctx.price)} cho 9 người

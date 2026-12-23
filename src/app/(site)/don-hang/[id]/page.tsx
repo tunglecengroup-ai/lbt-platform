@@ -6,6 +6,7 @@ import { formatVND } from "@/lib/utils";
 import type { OrderRow } from "@/lib/types";
 import { CopyValue, PaidPanel, PaymentWatcher } from "./order-client";
 import { TrackEvent } from "@/components/track-event";
+import { TikTokPixel } from "@/components/analytics";
 import { getOffer, getSlots, secondsLeft } from "@/lib/slots";
 import { ScrollTop } from "./hold-client";
 import { zaloGroup } from "@/lib/zalo-groups";
@@ -30,9 +31,12 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
   // Đơn có mua thêm combo: hiện đủ tên, vào học ở trang "Khóa của tôi"
   const course = base && order.oto_status === "accepted" ? { title: `${base.title} + combo mua thêm`, slug: "" } : base;
 
+  const tiktok = order.landing_pages?.slug === "ads99a" ? <TikTokPixel /> : null;
+
   if (order.status === "paid") {
     return (
       <main className="mx-auto max-w-lg px-4 py-12">
+        {tiktok}
         <PaidPanel email={order.customer_email ?? ""} courseSlug={course?.slug ?? ""} courseTitle={course?.title ?? ""} orderId={order.id} zalo={zaloGroup(order.landing_pages?.slug, order.oto_status === "accepted")} autoOpen={!!order.paid_at && paidRecently(order.paid_at)} />
         {order.amount_vnd > 0 && order.paid_at && paidRecently(order.paid_at) && (
           <TrackEvent
@@ -67,9 +71,22 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
   const [slots, offer] = hold && order.landing_id
     ? await Promise.all([getSlots(order.landing_id), order.oto_status === "offered" ? getOffer(order.landing_id) : null])
     : [null, null];
+  // Giữ chỗ thành công = "Hoàn tất đăng ký". Có ở cả màn lời mời lẫn màn mã QR, mỗi đơn chỉ bắn 1 lần
+  const tracking = hold ? (
+    <>
+      {tiktok}
+      <TrackEvent
+        event="generate_lead"
+        transactionId={order.code}
+        value={order.amount_vnd}
+        item={{ id: order.course_id ?? "unknown", name: base?.title ?? "", price: order.amount_vnd, category: "course" }}
+      />
+    </>
+  ) : null;
   if (hold && offer) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-6 md:py-10">
+        {tracking}
         <HoldBar seconds={hold} slots={slots} />
         <OtoPanel orderId={order.id} baseTitle={base?.title ?? ""} baseAmount={order.amount_vnd} offer={offer} />
       </main>
@@ -80,6 +97,7 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 md:py-12">
+      {tracking}
       {hold ? <><ScrollTop screen="ma-qr" /><HoldBar seconds={hold} slots={slots} /></> : null}
       <h1 className="text-center text-2xl font-semibold">Quét mã QR để thanh toán</h1>
       <p className="text-muted-foreground mt-1 text-center text-sm">

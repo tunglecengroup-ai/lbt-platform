@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ADS_ID, GA4_ID, PIXEL_ID, trackingEnabled } from "@/lib/track";
+import { ADS_ID, GA4_ID, PIXEL_ID, TIKTOK_ID, trackingEnabled } from "@/lib/track";
 
 /**
  * GA4 + Google Ads + Meta Pixel với HỎI ĐỒNG Ý COOKIE (Consent Mode v2 — chuẩn Google bắt buộc từ 2024,
@@ -54,6 +54,21 @@ if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createEl
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init','${PIXEL_ID}');`;
 
+const TIKTOK_INIT = `
+!function(w,d,t){w.TiktokAnalyticsObject=t;var q=w[t]=w[t]||[];q.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"];
+q.setAndDefer=function(o,m){o[m]=function(){o.push([m].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<q.methods.length;i++)q.setAndDefer(q,q.methods[i]);
+q.instance=function(id){for(var e=q._i[id]||[],n=0;n<q.methods.length;n++)q.setAndDefer(e,q.methods[n]);return e};
+q.load=function(id,o){var u="https://analytics.tiktok.com/i18n/pixel/events.js";q._i=q._i||{};q._i[id]=[];q._i[id]._u=u;q._t=q._t||{};q._t[id]=+new Date;q._o=q._o||{};q._o[id]=o||{};
+var s=d.createElement("script");s.async=!0;s.src=u+"?sdkid="+id+"&lib="+t;var f=d.getElementsByTagName("script")[0];f.parentNode.insertBefore(s,f)};
+q.load('${TIKTOK_ID}');q.page();}(window,document,'ttq');`;
+
+/** Pixel TikTok, đặt ở trang nào thì trang đó mới tải. Cũng chỉ chạy sau khi khách đồng ý cookie. */
+export function TikTokPixel() {
+  const consent = useSyncExternalStore(subscribe, readConsent, () => "pending");
+  if (!TIKTOK_ID || consent !== "granted") return null;
+  return <Script id="tiktok-pixel" strategy="afterInteractive">{TIKTOK_INIT}</Script>;
+}
+
 export function Analytics() {
   const pathname = usePathname();
   const search = useSearchParams();
@@ -90,7 +105,7 @@ export function Analytics() {
       {consent === null && (
         <div role="dialog" aria-label="Đồng ý cookie" className="bg-card fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-xl border p-4 shadow-lg md:inset-x-auto md:right-4 md:left-4">
           <p className="text-sm">
-            Chúng tôi dùng cookie để đo lường và cải thiện quảng cáo (Google Analytics, Meta Pixel). Bạn đồng ý chứ?
+            Chúng tôi dùng cookie để đo lường và cải thiện quảng cáo (Google Analytics, Meta Pixel, TikTok Pixel). Bạn đồng ý chứ?
           </p>
           <div className="mt-3 flex justify-end gap-2">
             <button onClick={() => setConsent("denied")} className="hover:bg-muted rounded-md px-3 py-1.5 text-sm">Từ chối</button>
