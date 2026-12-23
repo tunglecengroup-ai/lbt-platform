@@ -56,10 +56,10 @@ export function Ads99aView({ ctx }: { ctx: LandingCtx }) {
           <div className={`${wrap} grid gap-8 pt-9 pb-10 lg:grid-cols-[1fr_440px] lg:gap-14 lg:pt-16 lg:pb-16`}>
             <div className="flex flex-col">
               <h1 className="text-[2.05rem] leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.4rem]">
-                Tự chạy quảng cáo Facebook, từ tạo trang đến đọc số
+                Tự chạy quảng cáo Facebook hiệu quả từ cơ bản đến nâng cao
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
-                Khóa Facebook Ads Cơ Bản Đến Nâng Cao của Lê Bá Tùng. Hơn 40 bài video, học theo từng bước và làm luôn trên tài khoản của anh/chị.
+                Công thức lên chiến dịch, đọc chỉ số và tăng ngân sách của Lê Bá Tùng. Hơn 40 bài video, học theo từng bước và làm luôn trên tài khoản của anh/chị.
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/lbt-hero.webp" alt="Lê Bá Tùng cầm máy tính mở trình quản lý quảng cáo" width={964} height={900} className="mt-auto -mb-16 hidden w-[430px] self-center pt-8 lg:block" />
