@@ -41,7 +41,7 @@ export default async function ZaloPage() {
       <Topbar title="Kênh Zalo" subtitle="Chăm sóc khách đăng ký chưa thanh toán qua Zalo: ZNS chính thức + Zalo cá nhân" />
       <PageBody>
         <MobileHeading title="Kênh Zalo" />
-        <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
           <Card className="min-w-0 overflow-hidden">
             <CardHeader>
               <div>

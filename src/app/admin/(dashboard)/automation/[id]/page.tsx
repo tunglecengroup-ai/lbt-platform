@@ -98,7 +98,7 @@ export default async function FlowPage({ params }: PageProps<"/admin/automation/
           <ArrowLeft className="size-4" /> Tất cả chiến dịch
         </Link>
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
           <div className="min-w-0 space-y-4">
             {((steps ?? []) as Step[]).map((s, i) => (
               <Card key={s.id}>

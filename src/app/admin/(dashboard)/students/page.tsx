@@ -65,7 +65,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
             href="/admin/students?view=chua-mua#chua-mua" active={view === "chua-mua"} />
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
           <div className="min-w-0 space-y-6">
             {view !== "chua-mua" && (
             <Card id="danh-sach" className="scroll-mt-20 overflow-hidden">

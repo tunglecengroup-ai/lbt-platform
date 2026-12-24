@@ -85,7 +85,7 @@ export default async function MembershipAdminPage() {
           <StatCard label="Doanh thu gói" value={formatShortVND(revenue)} icon={Crown} hint="đơn đã thanh toán" />
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_420px]">
           <div className="min-w-0 space-y-6">
             {((plans ?? []) as MembershipPlan[]).map((p) => (
               <Card key={p.id}>

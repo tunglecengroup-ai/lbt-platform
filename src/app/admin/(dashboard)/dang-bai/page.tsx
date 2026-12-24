@@ -24,7 +24,7 @@ export default async function SocialPostsPage() {
       <Topbar title="Đăng bài đa kênh" subtitle="Soạn 1 lần → kiểm tra luật → duyệt → web tự đăng / hẹn giờ ra các kênh" />
       <PageBody>
         <MobileHeading title="Đăng bài" />
-        <div className="mb-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
           <Card>
             <CardContent>
               <form action={createSocialPost} className="flex flex-wrap items-end gap-3">

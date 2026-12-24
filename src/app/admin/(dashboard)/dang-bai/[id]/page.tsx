@@ -64,7 +64,7 @@ export default async function SocialPostPage({ params }: PageProps<"/admin/dang-
           {post.scheduled_at && <span className="text-muted-foreground text-sm">Hẹn {vnDateTime(post.scheduled_at)}</span>}
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_400px]">
           <div className="min-w-0 space-y-6">
             <Card>
               <CardContent>

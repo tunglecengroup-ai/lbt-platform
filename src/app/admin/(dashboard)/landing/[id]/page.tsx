@@ -139,7 +139,7 @@ export default async function LandingEditorPage({ params, searchParams }: PagePr
           </div>
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_400px]">
           {/* Cột trái: các khối */}
           <div className="min-w-0 space-y-3">
             {landing.sections.map((b, i) => (

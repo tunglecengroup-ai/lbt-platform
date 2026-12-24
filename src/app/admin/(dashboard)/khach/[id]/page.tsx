@@ -58,7 +58,7 @@ export default async function KhachDetailPage({ params }: PageProps<"/admin/khac
           </Card>
         )}
 
-        <div className="mb-6 grid gap-4 lg:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className="p-5 lg:col-span-1">
             <div className="flex items-center gap-3">
               <Avatar name={name} />

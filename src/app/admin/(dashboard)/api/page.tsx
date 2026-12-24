@@ -41,7 +41,7 @@ export default async function ApiPage() {
                   <CardDescription>Khi khách thanh toán ở hệ thống khác, hệ thống đó gọi API này → học viên có tài khoản và quyền học ngay, đăng nhập bằng email ở hoc.lebatung.com.</CardDescription>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4 text-sm">
+              <CardContent className="space-y-4 text-sm break-words">
                 <p><b>1. Tạo tài khoản + mở khóa</b> — <code>POST {base()}/students</code></p>
                 <Code>{`curl -X POST ${base()}/students \\
   -H "Authorization: Bearer lbt_live_xxx" \\

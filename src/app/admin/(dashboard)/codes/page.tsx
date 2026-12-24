@@ -48,7 +48,7 @@ export default async function CodesPage({ searchParams }: PageProps<"/admin/code
       <PageBody>
         <MobileHeading title="Mã kích hoạt" />
 
-        <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
           <Card className="self-start">
             <CardContent>
               <CodeForms courses={courses ?? []} />

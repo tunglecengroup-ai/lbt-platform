@@ -153,7 +153,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/admin/ng
           </div>
         )}
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_1fr]">
           <Card>
             <CardHeader><div><CardTitle>Tạo link theo dõi</CardTitle><CardDescription>Mỗi bài đăng một link riêng → biết bài nào, kênh nào ra khách.</CardDescription></div></CardHeader>
             <CardContent><TrackingLinkForm targets={targets} /></CardContent>
