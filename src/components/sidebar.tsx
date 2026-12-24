@@ -10,7 +10,7 @@ import { navItems } from "@/components/nav";
 function NavLinks({ onNavigate, isOwner }: { onNavigate?: () => void; isOwner: boolean }) {
   const pathname = usePathname();
   return (
-    <nav className="flex flex-1 flex-col gap-1 px-3">
+    <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-1">
       {navItems.filter((item) => isOwner || !item.ownerOnly).map((item) => {
         const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
         const Icon = item.icon;
@@ -41,9 +41,9 @@ function NavLinks({ onNavigate, isOwner }: { onNavigate?: () => void; isOwner: b
   );
 }
 
-function Brand() {
+function Brand({ className }: { className?: string }) {
   return (
-    <div className="flex items-center gap-2.5 px-5 py-5">
+    <div className={cn("flex items-center gap-2.5 px-5 py-5", className)}>
       <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg font-bold">
         LBT
       </span>
@@ -61,8 +61,8 @@ export function Sidebar({ isOwner, userName }: { isOwner: boolean; userName?: st
   return (
     <>
       {/* Topbar mobile */}
-      <div className="bg-card sticky top-0 z-30 flex items-center justify-between border-b px-4 py-3 lg:hidden">
-        <Brand />
+      <div className="bg-card sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b px-4 lg:hidden">
+        <Brand className="p-0" />
         <button
           onClick={() => setOpen(true)}
           aria-label="Mở menu"

@@ -17,7 +17,7 @@ export default async function DashboardLayout({
 
   return (
     // data-staff: ẩn nút xóa + khóa ô giá với nhân viên (máy chủ vẫn chặn, đây chỉ là giao diện)
-    <div className="flex min-h-dvh" data-staff={staff ? "" : undefined}>
+    <div className="flex min-h-dvh flex-col lg:flex-row" data-staff={staff ? "" : undefined}>
       <Sidebar isOwner={!staff} userName={staff ? actor.name : undefined} />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
