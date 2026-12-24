@@ -60,7 +60,7 @@ export default async function CodesPage({ searchParams }: PageProps<"/admin/code
             <div className="mb-3 flex flex-wrap gap-2 text-sm">
               <select
                 defaultValue={typeof course === "string" ? course : ""}
-                className="bg-background h-8 rounded-md border px-2 text-sm"
+                className="bg-background h-8 max-w-full min-w-0 rounded-md border px-2 text-sm"
                 // Đổi khóa -> tải lại trang kèm bộ lọc (không cần JS riêng)
                 form="code-filter"
                 name="course"

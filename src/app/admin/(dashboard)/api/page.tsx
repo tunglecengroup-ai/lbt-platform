@@ -32,7 +32,7 @@ export default async function ApiPage() {
       <Topbar title="API kết nối" subtitle="Hệ thống khác (Pancake, Webcake, Haravan, n8n…) tự tạo tài khoản + mở khóa khi khách thanh toán" />
       <PageBody>
         <MobileHeading title="API kết nối" />
-        <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_420px]">
           <div className="min-w-0 space-y-6">
             <Card>
               <CardHeader>
