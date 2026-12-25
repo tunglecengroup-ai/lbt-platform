@@ -71,43 +71,45 @@ export default async function CaiDatKenh({ searchParams }: { searchParams: Promi
           {kenh.length === 0 ? (
             <p className="text-sm text-neutral-500">Chưa có kênh nào.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-neutral-500">
-                <tr><th className="py-2">Kênh</th><th>Trạng thái</th><th>Webhook</th><th>Đồng bộ gần nhất</th><th /></tr>
-              </thead>
-              <tbody>
-                {kenh.map((k) => (
-                  <tr key={k.id} className="border-t">
-                    <td className="py-2">
-                      <b>{k.ten}</b>
-                      <div className="text-xs text-neutral-500">{k.nen_tang} · {k.ma_ngoai}</div>
-                    </td>
-                    <td>{k.bat ? "🟢 Đang trực" : "⚪ Tắt"}</td>
-                    <td>
-                      {k.nen_tang === "zalo"
-                        ? cauZaloSong(k.song_luc)
-                          ? "✅ cầu Zalo đang chạy"
-                          : "⚠️ cầu Zalo không chạy"
-                        : k.webhook_ok ? "✅ đã nhận tin" : k.bat ? "⏳ chờ tin đầu tiên" : "—"}
-                    </td>
-                    <td className="text-xs">{k.dong_bo_luc ? new Date(k.dong_bo_luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "chưa"}</td>
-                    <td className="space-x-2 text-right whitespace-nowrap">
-                      <form action={batTatKenh} className="inline">
-                        <input type="hidden" name="id" value={k.id} />
-                        <input type="hidden" name="bat" value={k.bat ? "0" : "1"} />
-                        <button className={btn}>{k.bat ? "Tắt" : "Bật"}</button>
-                      </form>
-                      {k.bat && k.nen_tang === "facebook" && (
-                        <form action={dongBoNgay} className="inline">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead className="text-left text-xs text-neutral-500">
+                  <tr><th className="py-2">Kênh</th><th>Trạng thái</th><th>Webhook</th><th>Đồng bộ gần nhất</th><th /></tr>
+                </thead>
+                <tbody>
+                  {kenh.map((k) => (
+                    <tr key={k.id} className="border-t">
+                      <td className="py-2">
+                        <b>{k.ten}</b>
+                        <div className="text-xs text-neutral-500">{k.nen_tang} · {k.ma_ngoai}</div>
+                      </td>
+                      <td>{k.bat ? "🟢 Đang trực" : "⚪ Tắt"}</td>
+                      <td>
+                        {k.nen_tang === "zalo"
+                          ? cauZaloSong(k.song_luc)
+                            ? "✅ cầu Zalo đang chạy"
+                            : "⚠️ cầu Zalo không chạy"
+                          : k.webhook_ok ? "✅ đã nhận tin" : k.bat ? "⏳ chờ tin đầu tiên" : "—"}
+                      </td>
+                      <td className="text-xs">{k.dong_bo_luc ? new Date(k.dong_bo_luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "chưa"}</td>
+                      <td className="space-x-2 text-right whitespace-nowrap">
+                        <form action={batTatKenh} className="inline">
                           <input type="hidden" name="id" value={k.id} />
-                          <button className={btn}>Đồng bộ ngay</button>
+                          <input type="hidden" name="bat" value={k.bat ? "0" : "1"} />
+                          <button className={btn}>{k.bat ? "Tắt" : "Bật"}</button>
                         </form>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        {k.bat && k.nen_tang === "facebook" && (
+                          <form action={dongBoNgay} className="inline">
+                            <input type="hidden" name="id" value={k.id} />
+                            <button className={btn}>Đồng bộ ngay</button>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <p className="mt-3 text-xs text-neutral-500">TikTok: chưa có API nhắn tin cho tài khoản thường.</p>
         </Card>
