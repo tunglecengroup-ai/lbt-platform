@@ -1,7 +1,10 @@
 "use server";
 
 import { readAttribution } from "@/lib/attribution";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { sendMetaLead } from "@/lib/meta-capi";
+import { marketingUrl, siteUrl } from "@/lib/site";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { cleanUtm, getLandingById } from "@/lib/landing";
 import { createOrder, fulfillOrder } from "@/lib/orders";
@@ -76,6 +79,26 @@ export async function landingCheckout(_prev: LandingCheckoutState, form: FormDat
   } catch (e) {
     if (e instanceof SlotFullError) return { error: FULL };
     throw e;
+  }
+  // Báo "Hoàn tất đăng ký" từ máy chủ: không phụ thuộc Pixel trên máy khách. Khách từ chối cookie thì không gửi.
+  if (form.get("no_tracking") !== "1") {
+    const [head, jar] = await Promise.all([headers(), cookies()]);
+    await sendMetaLead({
+      code: order.code,
+      amount_vnd: order.amount_vnd,
+      customer_email: order.customer_email,
+      customer_phone: order.customer_phone,
+      customer_name: order.customer_name,
+      itemId: item.courseId ?? item.planId ?? "unknown",
+      itemName: item.title,
+      pageUrl: `${marketingUrl || siteUrl}/l/${landing.slug}`,
+      client: {
+        ip: head.get("x-nf-client-connection-ip") ?? head.get("x-forwarded-for")?.split(",")[0].trim(),
+        userAgent: head.get("user-agent") ?? undefined,
+        fbp: jar.get("_fbp")?.value,
+        fbc: jar.get("_fbc")?.value ?? (String(form.get("fbc") ?? "").slice(0, 500) || undefined),
+      },
+    });
   }
   if (amount === 0) await fulfillOrder(order.id, "free");
   redirect(`/don-hang/${order.id}`);

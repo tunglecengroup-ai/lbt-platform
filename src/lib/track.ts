@@ -13,6 +13,8 @@ declare global {
   }
 }
 
+/** Khóa localStorage lưu lựa chọn ở bảng cookie: "granted" | "denied" */
+export const COOKIE_CONSENT_KEY = "lbt_consent";
 export const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID || "";
 export const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "";
 export const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "";

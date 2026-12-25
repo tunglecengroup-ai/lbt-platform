@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import { track, type TrackItem } from "@/lib/track";
+import { COOKIE_CONSENT_KEY, track, type TrackItem } from "@/lib/track";
 import { UTM_KEYS, type Utm } from "@/lib/landing-blocks";
 import { CONSENT_ERROR, CONSENT_NOTE, CONSENT_TEXT } from "@/lib/consent";
 import { landingCheckout, type LandingCheckoutState } from "@/app/l/[slug]/actions";
@@ -45,6 +45,16 @@ function attribution(): Utm {
   }
 }
 
+/** Mã lượt bấm quảng cáo Facebook (fbclid) theo định dạng fbc của Meta, nhớ trong phiên */
+function clickId() {
+  const id = new URLSearchParams(location.search).get("fbclid");
+  const saved = store.get(sessionStorage, "lbt_fbc");
+  if (!id || saved?.endsWith(`.${id}`)) return saved;
+  const fbc = `fb.1.${Date.now()}.${id}`;
+  store.set(sessionStorage, "lbt_fbc", fbc);
+  return fbc;
+}
+
 function visitorId() {
   let id = store.get(localStorage, "lbt_vid");
   if (!id) {
@@ -64,6 +74,7 @@ function send(landingId: string, kind: "view" | "checkout") {
 export function LandingTracker({ landingId, item, preview }: { landingId: string; item: TrackItem; preview?: boolean }) {
   useEffect(() => {
     if (preview) return;
+    clickId();
     const flag = `lbt_lv_${landingId}`;
     if (!store.get(sessionStorage, flag)) {
       store.set(sessionStorage, flag, "1");
@@ -106,6 +117,9 @@ export function LandingCheckoutForm({
   // Gắn UTM vào đơn lúc bấm gửi (đọc từ link / phiên)
   const submit = (fd: FormData) => {
     for (const [k, v] of Object.entries(attribution())) if (v) fd.set(k, v);
+    if (store.get(localStorage, COOKIE_CONSENT_KEY) === "denied") fd.set("no_tracking", "1");
+    const fbc = clickId();
+    if (fbc) fd.set("fbc", fbc);
     return action(fd);
   };
 

@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ADS_ID, GA4_ID, PIXEL_ID, TIKTOK_ID, trackingEnabled } from "@/lib/track";
+import { ADS_ID, COOKIE_CONSENT_KEY, GA4_ID, PIXEL_ID, TIKTOK_ID, trackingEnabled } from "@/lib/track";
 
 /**
  * GA4 + Google Ads + Meta Pixel với HỎI ĐỒNG Ý COOKIE (Consent Mode v2 — chuẩn Google bắt buộc từ 2024,
@@ -12,7 +12,7 @@ import { ADS_ID, GA4_ID, PIXEL_ID, TIKTOK_ID, trackingEnabled } from "@/lib/trac
  *  • Đồng ý: bật cookie phân tích + quảng cáo, tải Meta Pixel
  *  • Không chạy trong khu admin
  */
-const KEY = "lbt_consent";
+const KEY = COOKIE_CONSENT_KEY;
 const listeners = new Set<() => void>();
 const readConsent = () => {
   try {
