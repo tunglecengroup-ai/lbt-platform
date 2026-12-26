@@ -15,6 +15,23 @@ import { JsonLd } from "@/components/json-ld";
 import { TrackEvent } from "@/components/track-event";
 import { breadcrumbLd, orgId, personId } from "@/lib/schema";
 import { accessDaysOf } from "@/lib/orders";
+import { COURSE_SEO, fillSeo } from "@/lib/course-seo";
+import { CourseSeoIntro, CourseSeoOutro } from "@/components/course-seo-sections";
+
+/** Nội dung SEO riêng của khóa (nếu có), đã điền số thật */
+function seoOf(course: NonNullable<Awaited<ReturnType<typeof getPublishedOutline>>>) {
+  const seo = COURSE_SEO[course.slug];
+  if (!seo) return null;
+  const { lessons, total, totalSec } = outlineStats(course);
+  const days = accessDaysOf(course);
+  return fillSeo(seo, {
+    bai: String(total),
+    gio: String(Math.floor(totalSec / 3600)),
+    thu: String(lessons.filter((l) => l.is_free_preview).length),
+    gia: formatVND(course.price_vnd),
+    han: days >= 365 ? "12 tháng" : `${days} ngày`,
+  });
+}
 
 // Lưu sẵn trên CDN cho nhanh; tự làm mới tối đa 5 phút/lần, sửa trong Admin thì làm mới ngay.
 export const revalidate = 300;
@@ -27,12 +44,13 @@ export async function generateMetadata({ params }: PageProps<"/khoa-hoc/[slug]">
   const { slug } = await params;
   const course = await getPublishedOutline(slug);
   if (!course) return {};
-  const description = course.subtitle || course.description?.slice(0, 155) || `Khóa học ${course.title} của Lê Bá Tùng.`;
+  const seo = seoOf(course);
+  const description = seo?.description || course.subtitle || course.description?.slice(0, 155) || `Khóa học ${course.title} của Lê Bá Tùng.`;
   return {
-    title: `${course.title} — Học viện Lê Bá Tùng`,
+    title: seo?.title ?? `${course.title} — Học viện Lê Bá Tùng`,
     description,
     alternates: { canonical: `/khoa-hoc/${course.slug}` },
-    openGraph: { type: "website", title: course.title, description, images: course.cover_url ? [course.cover_url] : undefined },
+    openGraph: { type: "website", title: seo?.h1 ?? course.title, description, images: course.cover_url ? [course.cover_url] : undefined },
   };
 }
 
@@ -41,6 +59,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/khoa-hoc/
   const course = await getPublishedOutline(slug);
   if (!course) notFound();
   const { lessons, total, totalSec } = outlineStats(course);
+  const seo = seoOf(course);
   // Video giới thiệu = bài học thử đầu tiên — đọc song song với đánh giá (đỡ 1 lượt chờ database)
   const preview = lessons.find((l) => l.is_free_preview);
   const [reviews, previewRow] = await Promise.all([
@@ -65,7 +84,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/khoa-hoc/
           "@type": "Course",
           "@id": `${siteUrl}/khoa-hoc/${course.slug}#course`,
           name: course.title,
-          description: course.subtitle || course.description || course.title,
+          description: seo?.description || course.subtitle || course.description || course.title,
           url: `${siteUrl}/khoa-hoc/${course.slug}`,
           image: course.cover_url || undefined,
           inLanguage: "vi",
@@ -91,12 +110,21 @@ export default async function CourseDetailPage({ params }: PageProps<"/khoa-hoc/
         }}
       />
       <JsonLd data={breadcrumbLd([{ name: "Trang chủ", path: "/" }, { name: "Khóa học", path: "/#khoa-hoc" }, { name: course.title, path: `/khoa-hoc/${course.slug}` }])} />
+      {seo && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: seo.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+          }}
+        />
+      )}
       <TrackEvent event="view_item" item={{ id: course.id, name: course.title, price: course.price_vnd, category: "course" }} />
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
           <p className="text-primary text-sm font-semibold">{course.instructor}</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">{course.title}</h1>
-          {course.subtitle && <p className="text-muted-foreground mt-2 text-lg">{course.subtitle}</p>}
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">{seo?.h1 ?? course.title}</h1>
+          {(seo?.intro || course.subtitle) && <p className="text-muted-foreground mt-2 text-lg">{seo?.intro ?? course.subtitle}</p>}
           <div className="text-muted-foreground mt-4 flex flex-wrap gap-4 text-sm">
             <span className="inline-flex items-center gap-1.5"><BookOpen className="size-4" /> {total} bài học</span>
             {totalSec > 0 && <span className="inline-flex items-center gap-1.5"><Clock className="size-4" /> {Math.round(totalSec / 60)} phút video</span>}
@@ -124,14 +152,16 @@ export default async function CourseDetailPage({ params }: PageProps<"/khoa-hoc/
             )}
           </div>
 
-          {course.description && (
+          {seo && <CourseSeoIntro seo={seo} buy={<CourseBuyButton courseId={course.id} slug={course.slug} />} />}
+
+          {!seo && course.description && (
             <section className="mt-8">
               <h2 className="text-xl font-semibold">Giới thiệu khóa học</h2>
               <p className="text-muted-foreground mt-3 leading-relaxed whitespace-pre-line">{course.description}</p>
             </section>
           )}
 
-          {course.outcomes && course.outcomes.length > 0 && (
+          {!seo && course.outcomes && course.outcomes.length > 0 && (
             <section className="mt-8">
               <h2 className="text-xl font-semibold">Bạn sẽ học được</h2>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -168,6 +198,8 @@ export default async function CourseDetailPage({ params }: PageProps<"/khoa-hoc/
               ))}
             </div>
           </section>
+
+          {seo && <CourseSeoOutro seo={seo} />}
 
           {reviews.length > 0 && (
             <section className="mt-8">
