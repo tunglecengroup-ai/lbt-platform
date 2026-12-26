@@ -113,6 +113,50 @@ export async function approveFromList(form: FormData) {
   if (new Date(when) <= now) await announceDuePosts().catch((e) => console.error("announce", e));
 }
 
+/**
+ * Nút "Duyệt tất cả" ở nhóm bài nháp. Chỉ duyệt đúng các bài đang hiện trên màn hình lúc bấm (ids),
+ * bài còn dấu thiếu số liệu thì bỏ qua. Bài có giờ hẹn giữ nguyên giờ, bài chưa hẹn / quá giờ thì đăng ngay.
+ */
+export async function approveAllDrafts(form: FormData) {
+  await assertAdmin("approveAllDrafts", form);
+  const ids = str(form, "ids").split(",").filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!ids.length) return;
+  const db = createAdminSupabase();
+  const { data, error } = await db
+    .from("posts")
+    .select("id, slug, content_html, published_at")
+    .in("id", ids)
+    .eq("kind", "post")
+    .eq("is_published", false);
+  if (error) throw new Error(error.message);
+
+  const now = new Date();
+  const ok = (data ?? []).filter((p) => !(p.content_html ?? "").includes(MISSING_FACT_MARK));
+  const isScheduled = (p: { published_at: string | null }) => !!p.published_at && new Date(p.published_at) > now;
+  const scheduled = ok.filter(isScheduled);
+  const immediate = ok.filter((p) => !isScheduled(p));
+
+  if (scheduled.length) {
+    const { error: e } = await db
+      .from("posts")
+      .update({ is_published: true, updated_at: now.toISOString() })
+      .in("id", scheduled.map((p) => p.id));
+    if (e) throw new Error(e.message);
+  }
+  if (immediate.length) {
+    const { error: e } = await db
+      .from("posts")
+      .update({ is_published: true, published_at: now.toISOString(), updated_at: now.toISOString() })
+      .in("id", immediate.map((p) => p.id));
+    if (e) throw new Error(e.message);
+  }
+
+  refresh();
+  for (const p of ok) revalidatePath(`/blog/${p.slug}`);
+  if (immediate.length) await announceDuePosts().catch((e) => console.error("announce", e));
+  redirect(`/admin/blog?da=${ok.length}&bo=${(data ?? []).length - ok.length}`);
+}
+
 /** Đổi giờ hẹn / gỡ bài về nháp ngay ở danh sách */
 export async function reschedulePost(form: FormData) {
   await assertAdmin("reschedulePost", form);
