@@ -29,6 +29,8 @@ export async function createOrder(input: {
   attribution?: Attribution;
   /** Trang có giữ chỗ: khóa 1 suất ngay khi tạo đơn, hết suất thì ném SlotFullError */
   holdSlot?: boolean;
+  /** Đường dẫn trang bán, để email mời khách quay lại giữ chỗ mới */
+  landingSlug?: string;
   /** Câu đồng ý khách đã thấy khi gửi form (ô tích sẵn), lưu kèm giờ gửi */
   consentText?: string;
 }) {
@@ -65,7 +67,17 @@ export async function createOrder(input: {
           await db.from("orders").update({ status: "cancelled" }).eq("id", order.id);
           throw new SlotFullError("Hết suất");
         }
-        return order; // giữ 10 phút là hết hạn -> không đưa vào chuỗi nhắc thanh toán
+        // Mã QR hết hạn cùng lượt giữ -> không dùng chuỗi "order_pending", mà mời giữ chỗ lại.
+        // Mỗi khách 1 lần trên 1 trang, giữ chỗ nhiều lần cũng không bị nhắc dồn.
+        if (order.amount_vnd > 0 && input.landingSlug) {
+          await enqueueAutomation("hold_expired", {
+            email: order.customer_email ?? input.email,
+            phone: order.customer_phone ?? input.phone,
+            dedupeKey: `hold:${input.landingSlug}:${normEmail(input.email)}`,
+            context: { ten: input.name, khoa_hoc: input.itemTitle, course_id: input.courseId ?? undefined, ma_don: order.code, order_id: order.id, landing_slug: input.landingSlug },
+          });
+        }
+        return order;
       }
       if (order.amount_vnd > 0) {
         await enqueueAutomation("order_pending", {

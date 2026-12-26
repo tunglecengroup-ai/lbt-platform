@@ -10,7 +10,7 @@ import { segmentRecipients, type Segment } from "@/lib/automation-segments";
 /** Quản lý CHIẾN DỊCH automation: tạo, cài đặt, nhân bản, xóa, đổi thứ tự bước, gửi theo nhóm khách */
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const TRIGGERS = ["signup", "enrolled", "order_pending", "order_paid", "inactive", "expiring", "course_completed", "membership_started", "lead_registered"];
+const TRIGGERS = ["signup", "enrolled", "order_pending", "hold_expired", "order_paid", "inactive", "expiring", "course_completed", "membership_started", "lead_registered"];
 const GOALS = ["", "enrolled", "order_paid", "active_again", "paid_any"];
 
 function refresh(id?: string) {

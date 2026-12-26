@@ -72,6 +72,7 @@ export async function landingCheckout(_prev: LandingCheckoutState, form: FormDat
     phone,
     attribution: await readAttribution(),
     landingId: landing.id,
+    landingSlug: landing.slug,
     utm: cleanUtm(utm),
     holdSlot: !!slots,
     consentText: needConsent ? CONSENT_TEXT : undefined,

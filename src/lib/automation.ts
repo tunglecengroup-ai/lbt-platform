@@ -20,6 +20,7 @@ export type Trigger =
   | "signup"
   | "enrolled"
   | "order_pending"
+  | "hold_expired"
   | "order_paid"
   | "inactive"
   | "expiring"
@@ -31,6 +32,7 @@ export const TRIGGER_LABEL: Record<Trigger, string> = {
   signup: "Tạo tài khoản (chưa mua)",
   enrolled: "Được mở khóa học",
   order_pending: "Tạo đơn chưa thanh toán",
+  hold_expired: "Giữ chỗ hết giờ, chưa thanh toán",
   order_paid: "Đơn đã thanh toán",
   inactive: "7 ngày không học",
   expiring: "Còn 7 ngày hết hạn khóa",
@@ -46,6 +48,8 @@ export type AutomationContext = Partial<{
   course_slug: string;
   ma_don: string;
   order_id: string;
+  /** Trang bán có giữ chỗ — để dẫn khách quay lại giữ chỗ mới */
+  landing_slug: string;
   so_tien: string;
   ngay_het_han: string;
   goi_thanh_vien: string;
@@ -180,6 +184,7 @@ export function templateVars(email: string, ctx: AutomationContext): Record<stri
     link_trang_chu: pub,
     link_khoa_hoc: `${pub}/#khoa-hoc`,
     link_thanh_vien: `${pub}/thanh-vien`,
+    link_giu_cho: ctx.landing_slug ? `${pub}/l/${ctx.landing_slug}?utm_source=email&utm_medium=automation&utm_campaign=giu-cho-het-gio` : pub,
     link_don_hang: ctx.order_id ? `${pub}/don-hang/${ctx.order_id}` : pub,
   };
 }
@@ -188,7 +193,7 @@ export function templateVars(email: string, ctx: AutomationContext): Record<stri
 function track(html: string, messageId: string) {
   const app = appBase();
   const withClicks = html.replace(/href="(https?:\/\/[^"]+)"/g, (m, url: string) =>
-    url.includes("/api/email/unsubscribe") ? m : `href="${app}/api/email/c/${messageId}?u=${encodeURIComponent(url)}"`,
+    url.includes("/api/email/unsubscribe") ? m : `href="${app}/api/email/c/${messageId}?u=${encodeURIComponent(url.replace(/&amp;/g, "&"))}"`,
   );
   return `${withClicks}<img src="${app}/api/email/o/${messageId}" width="1" height="1" alt="" style="display:none">`;
 }
@@ -235,6 +240,11 @@ async function goalReached(goal: string | null, run: Run) {
   if (goal === "order_paid" && run.context.order_id) {
     const { data } = await db.from("orders").select("status").eq("id", run.context.order_id).maybeSingle();
     return !data || data.status !== "pending";
+  }
+  // Chuỗi giữ chỗ: đơn bị hủy (đơn thử, khách xin hủy) thì thôi nhắc
+  if (goal === "paid_any" && run.context.landing_slug && run.context.order_id) {
+    const { data } = await db.from("orders").select("status").eq("id", run.context.order_id).maybeSingle();
+    if (!data || data.status !== "pending") return true;
   }
   // Trả tiền trong khoảng 12 giờ trước khi vào chuỗi trở đi (đơn đặt rồi mới thành lead, khách mua khóa khác từ lâu thì vẫn chăm sóc)
   if (goal === "paid_any") return paidAny(run.email, run.phone, new Date(new Date(run.created_at).getTime() - 12 * 3600_000));
