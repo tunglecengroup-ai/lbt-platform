@@ -339,16 +339,19 @@ async function deliverZalo(
   return q.ok;
 }
 
-/** Xử lý các bước đến hạn. Gọi từ cron. */
+/** Thời gian giữ việc: lượt chạy chết giữa chừng thì sau từng này lượt khác mới được làm tiếp */
+const CLAIM_MINUTES = 15;
+
+/** Xử lý các bước đến hạn. Gọi từ cron. Hai lượt cron chồng nhau vẫn an toàn: mỗi người phải được NHẬN VIỆC trước khi gửi. */
 export async function runAutomation(limit = 40) {
   const db = createAdminSupabase();
   const now = new Date();
-  const report = { processed: 0, sent: 0, skipped: 0, stopped: 0, deferred: 0, failed: 0 };
+  const report = { processed: 0, sent: 0, skipped: 0, stopped: 0, deferred: 0, failed: 0, taken: 0 };
   if (!isEmailConfigured()) return { ...report, note: "Chưa có RESEND_API_KEY — không gửi" };
 
   const { data: runs } = await db
     .from("automation_runs")
-    .select("id, flow_id, user_id, email, phone, context, step_index, created_at")
+    .select("id, flow_id, user_id, email, phone, context, step_index, next_run_at, created_at")
     .eq("status", "active")
     .lte("next_run_at", now.toISOString())
     .order("next_run_at")
@@ -372,7 +375,20 @@ export async function runAutomation(limit = 40) {
     .not("run_id", "is", null);
   let usedToday = sentToday ?? 0;
 
-  for (const run of runs as Run[]) {
+  for (const run of runs as (Run & { next_run_at: string })[]) {
+    // Nhận việc: chỉ đúng 1 lượt đổi được next_run_at từ giá trị vừa đọc, lượt còn lại không khớp dòng nào thì bỏ qua
+    const { data: claimed } = await db
+      .from("automation_runs")
+      .update({ next_run_at: new Date(Date.now() + CLAIM_MINUTES * 60_000).toISOString() })
+      .eq("id", run.id)
+      .eq("status", "active")
+      .eq("step_index", run.step_index)
+      .eq("next_run_at", run.next_run_at)
+      .select("id");
+    if (!claimed?.length) {
+      report.taken++;
+      continue;
+    }
     report.processed++;
     const flow = flowById.get(run.flow_id);
     const set = (patch: Record<string, unknown>) =>
@@ -395,7 +411,16 @@ export async function runAutomation(limit = 40) {
       continue;
     }
 
-    if (!step.transactional) {
+    // Bước này đã gửi rồi (lượt trước chết sau khi gửi, chưa kịp chuyển bước) -> không gửi lại, chỉ đi tiếp
+    const { count: delivered } = await db
+      .from("automation_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("run_id", run.id)
+      .eq("step_id", step.id)
+      .in("status", ["sent", "queued"]);
+    const alreadySent = (delivered ?? 0) > 0;
+
+    if (!alreadySent && !step.transactional) {
       // Hết trần email chăm sóc hôm nay -> dời sang 8h sáng mai (email giao dịch vẫn gửi)
       if (step.channel === "email" && usedToday >= DAILY_CAP()) {
         await set({ next_run_at: nextSendable(new Date(vnMidnight(now).getTime() + 86_400_000)).toISOString() });
@@ -443,7 +468,9 @@ export async function runAutomation(limit = 40) {
     }
 
     let ok = true;
-    if (step.channel === "email" && !step.transactional && blocked.has(run.email)) {
+    if (alreadySent) {
+      report.skipped++;
+    } else if (step.channel === "email" && !step.transactional && blocked.has(run.email)) {
       await db.from("automation_messages").insert({
         run_id: run.id, step_id: step.id, flow_id: run.flow_id, email: run.email, subject: step.subject, status: "skipped", error: "Đã hủy nhận",
       });
