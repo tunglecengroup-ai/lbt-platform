@@ -12,7 +12,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   if (learnHost && host === learnHost) {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
-  const privatePaths = ["/admin", "/hoc", "/api", "/don-hang", "/auth", "/thanh-vien/*/mua", "/khoa-hoc/*/mua"];
+  // "/hoc" không có dấu kết thúc sẽ chặn nhầm cả /hoc-thu (trang học thử công khai)
+  const privatePaths = ["/admin", "/hoc$", "/hoc?", "/hoc/", "/api", "/don-hang", "/auth", "/thanh-vien/*/mua", "/khoa-hoc/*/mua"];
   const aiBots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended", "Bingbot"];
   return {
     rules: [
