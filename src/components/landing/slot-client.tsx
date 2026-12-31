@@ -37,7 +37,7 @@ export function SlotProvider({ landingId, children }: { landingId: string; child
 export function SlotCount() {
   const s = useContext(SlotContext);
   if (!s) return null;
-  return <span className="tabular-nums"> · còn {s.remaining}/{s.total} chỗ</span>;
+  return <span className="tabular-nums"> cho {s.total} người · còn {s.remaining}/{s.total} chỗ</span>;
 }
 
 /** Nút nổi trên điện thoại, tự ẩn khi khách đang nhìn thấy form */
@@ -82,9 +82,9 @@ export function SlotExitPopup({ price, after }: { price: string; after: string |
   );
 }
 
-/** 9 ô ghế: đã bán, đang có người giữ, còn trống */
+/** Mỗi suất một ô ghế: đã bán, đang có người giữ, còn trống */
 function Seats({ slots }: { slots: Slots | null }) {
-  const total = slots?.total ?? 9;
+  const total = slots?.total ?? 18;
   return (
     <div
       role="img"
@@ -117,12 +117,12 @@ export function SlotTicket({ landingId, item, preview, price, after }: { landing
     <div id="dang-ky" className="scroll-mt-16 rounded-2xl bg-white p-5 text-[#14213d] shadow-[0_24px_60px_-20px_rgba(0,0,0,.55)] sm:p-7">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-zinc-600">Học phí cho 9 người</p>
+          <p className="text-sm font-medium text-zinc-600">Học phí{slots && ` cho ${slots.total} người`}</p>
           <p className="text-[2.6rem] leading-none font-bold tracking-tight text-[#d92d20] tabular-nums sm:text-5xl">{price}</p>
         </div>
         {after && (
           <p className="pb-1 text-right text-sm text-zinc-600">
-            Đủ 9 người
+            Đủ {slots?.total ?? "số"} người
             <br />
             về giá <b className="text-[#14213d] tabular-nums">{after}</b>
           </p>
@@ -145,7 +145,7 @@ export function SlotTicket({ landingId, item, preview, price, after }: { landing
 
       <div className="mt-5 border-t border-dashed border-zinc-300 pt-5">
         {soldOut ? (
-          <p className="rounded-lg bg-zinc-100 px-4 py-4 text-center font-medium">Đã đủ 9 người, ưu đãi này đã đóng.</p>
+          <p className="rounded-lg bg-zinc-100 px-4 py-4 text-center font-medium">Đã đủ {slots.total} người, ưu đãi này đã đóng.</p>
         ) : allHeld ? (
           <p className="rounded-lg bg-amber-50 px-4 py-4 text-center text-sm">
             <b className="block text-base">Tất cả chỗ còn lại đang có người giữ</b>

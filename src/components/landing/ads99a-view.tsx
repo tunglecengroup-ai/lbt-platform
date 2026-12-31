@@ -30,7 +30,7 @@ const STEPS = [
 const FAQS = [
   ["Chưa biết gì về quảng cáo có học được không?", "Được. Khóa bắt đầu từ thuật ngữ và tạo fanpage. Anh/chị học theo thứ tự, vừa xem vừa làm trên tài khoản của mình."],
   ["Quá 10 phút chưa kịp thanh toán thì sao?", "Chỗ đang giữ sẽ mở lại cho người khác. Nếu trang vẫn còn chỗ, anh/chị đăng ký lại được."],
-  ["Tôi đã chuyển khoản mà hết giờ thì sao?", "Còn chỗ thì hệ thống vẫn mở khóa. Nếu đã đủ 9 người, anh/chị nhắn Zalo 0869.12.6363 để được hỗ trợ."],
+  ["Tôi đã chuyển khoản mà hết giờ thì sao?", "Còn chỗ thì hệ thống vẫn mở khóa. Nếu đã đủ người, anh/chị nhắn Zalo 0869.12.6363 để được hỗ trợ."],
   ["Vướng lúc làm thì hỏi ở đâu?", "Hỏi trong nhóm Zalo hỗ trợ dành cho học viên. Nhóm đi kèm khóa học, không thu thêm phí."],
   ["Học trong bao lâu?", "Học online qua video, xem lại trong 12 tháng kể từ ngày mở khóa."],
   ["Học xong có chắc ra đơn không?", "Không ai hứa chắc được. Kết quả còn tùy sản phẩm, giá, bài viết và ngân sách. Khóa này giúp anh/chị biết cách làm và biết đọc số để sửa."],
@@ -50,7 +50,7 @@ export function Ads99aView({ ctx }: { ctx: LandingCtx }) {
       {!ctx.preview && <TikTokPixel />}
       <div className="text-[#14213d]">
         <p className="bg-[#ffd23f] px-4 py-2.5 text-center text-sm font-bold">
-          {formatVND(ctx.price)} cho 9 người
+          Học phí {formatVND(ctx.price)}
           <SlotCount />
         </p>
 
