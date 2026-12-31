@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { LandingOffer, SlotState } from "@/lib/slots";
 import { formatVND } from "@/lib/utils";
+import { splitVat, vatApplies } from "@/lib/vat";
 import { HoldTimer, OtoAnswer, ScrollTop, type OtoOption } from "./hold-client";
 
 export function HoldBar({ seconds, slots }: { seconds: number; slots: SlotState | null }) {
@@ -29,7 +30,7 @@ const LIST_PRICE: Record<string, number> = {
 };
 
 /** Lời mời mua thêm, hiện 1 lần ngay sau khi giữ chỗ: chọn từng khóa hoặc cả hai, cùng một giá */
-export async function OtoPanel({ orderId, baseTitle, baseAmount, offer, seconds }: { orderId: string; baseTitle: string; baseAmount: number; offer: LandingOffer; seconds: number }) {
+export async function OtoPanel({ orderId, baseTitle, baseAmount, offer, seconds, createdAt }: { orderId: string; baseTitle: string; baseAmount: number; offer: LandingOffer; seconds: number; createdAt: string }) {
   const db = createAdminSupabase();
   const { data: courses } = await db.from("courses").select("id, slug, title, subtitle, price_vnd").in("id", offer.oto_course_ids);
   const list = offer.oto_course_ids.flatMap((id) => (courses ?? []).filter((c) => c.id === id));
@@ -45,7 +46,7 @@ export async function OtoPanel({ orderId, baseTitle, baseAmount, offer, seconds 
       <style>{"[data-chat-buttons]{display:none}"}</style>
       <h1 className="text-2xl leading-tight font-bold text-balance sm:text-3xl">Học thêm Chuyên Sâu và AI, chỉ {formatVND(price)}</h1>
       <p className="mt-3 leading-relaxed text-zinc-700">Lời mời này chỉ hiện một lần, ngay lúc này. Anh/chị bỏ qua hoặc hết giờ giữ chỗ thì ưu đãi không hiện lại.</p>
-      <OtoAnswer orderId={orderId} options={options} price={price} baseTitle={baseTitle} baseAmount={baseAmount} seconds={seconds} />
+      <OtoAnswer orderId={orderId} options={options} price={price} baseTitle={baseTitle} baseAmount={splitVat(baseAmount, createdAt)?.net ?? baseAmount} vat={vatApplies(createdAt)} seconds={seconds} />
     </section>
   );
 }

@@ -10,6 +10,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { CourseBuyButton } from "@/components/auth-aware";
 import { lessonEmbedUrl } from "@/lib/video";
 import { formatDuration, formatVND } from "@/lib/utils";
+import { vatNote } from "@/lib/vat";
 import { siteUrl } from "@/lib/site";
 import { JsonLd } from "@/components/json-ld";
 import { TrackEvent } from "@/components/track-event";
@@ -220,6 +221,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/khoa-hoc/
               </p>
             )}
             <p className="mt-1 text-3xl font-bold">{course.price_vnd ? formatVND(course.price_vnd) : "Miễn phí"}</p>
+            {vatNote(course.price_vnd) && <p className="text-muted-foreground text-sm">{vatNote(course.price_vnd)}</p>}
             <CourseBuyButton courseId={course.id} slug={course.slug} />
             <ul className="text-muted-foreground mt-5 space-y-2 text-sm">
               <li className="flex gap-2"><Check className="text-success size-4" /> {total} bài giảng video</li>

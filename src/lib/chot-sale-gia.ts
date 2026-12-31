@@ -1,6 +1,7 @@
 import { listPublishedCourses } from "@/lib/courses";
 import { siteUrl } from "@/lib/site";
 import { formatVND } from "@/lib/utils";
+import { VAT_PERCENT, vatApplies } from "@/lib/vat";
 
 /**
  * Giá + thông tin khóa học lấy thẳng từ website (bảng courses) cho agent chốt sale.
@@ -47,5 +48,6 @@ export function giaThanhChu(list: KhoaHocGia[]) {
     (k) =>
       `- ${k.ten} (mã ${k.slug}): ${k.gia_vnd ? formatVND(k.gia_vnd) : "Miễn phí"}${k.gia_goc_vnd ? `, giá gốc ${formatVND(k.gia_goc_vnd)}` : ""}. ${k.so_bai} bài, khoảng ${k.so_gio} giờ video${k.thoi_han_ngay ? `, xem ${Math.round(k.thoi_han_ngay / 30)} tháng` : ""}. ${k.mo_ta ?? ""}${k.hoc_xong.length ? ` Học xong: ${k.hoc_xong.join("; ")}.` : ""} Link: ${k.link}`,
   );
-  return `GIÁ VÀ KHÓA HỌC TRÊN WEBSITE (dữ liệu thật, đọc lúc ${new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}):\n${lines.join("\n")}`;
+  const vat = vatApplies() ? `Giá dưới đây CHƯA gồm VAT ${VAT_PERCENT}%. Khi báo giá phải nói rõ chưa gồm VAT ${VAT_PERCENT}%, tổng khách trả = giá + ${VAT_PERCENT}%.\n` : "";
+  return `GIÁ VÀ KHÓA HỌC TRÊN WEBSITE (dữ liệu thật, đọc lúc ${new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}):\n${vat}${lines.join("\n")}`;
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { vatNote } from "@/lib/vat";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -9,6 +10,8 @@ export type TrialCourse = {
   subtitle: string | null;
   price: number;
   comparePrice: number | null;
+  /** Rỗng khi chưa tới ngày áp dụng VAT */
+  vatNote: string;
   videoId: string | null;
   /** Bài học thử đầu tiên (đăng ký xong mở thẳng bài này) */
   firstFreeId: string | null;
@@ -47,6 +50,7 @@ export async function listTrialCourses(): Promise<TrialCourse[]> {
       subtitle: c.subtitle,
       price: c.price_vnd,
       comparePrice: c.compare_price_vnd,
+      vatNote: vatNote(c.price_vnd),
       firstFreeId: free[0]?.id ?? null,
       videoId: free.find((l) => l.youtube_id)?.youtube_id ?? null,
       free: free.map((l) => ({ title: l.title })),

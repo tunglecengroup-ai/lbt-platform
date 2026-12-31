@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { CourseCover } from "@/components/course-cover";
 import { getPublishedOutline, outlineStats } from "@/lib/courses";
 import { formatVND } from "@/lib/utils";
+import { VAT_PERCENT, vatNote, vatOf, withVat } from "@/lib/vat";
 import { CheckoutForm } from "./checkout-form";
 import { TrackEvent } from "@/components/track-event";
 
@@ -42,9 +43,15 @@ export default async function CheckoutPage({ params }: PageProps<"/khoa-hoc/[slu
           <div className="p-5">
             <p className="font-semibold">{course.title}</p>
             <p className="text-muted-foreground mt-1 text-sm">{total} bài học</p>
+            {vatNote(course.price_vnd) && (
+              <dl className="mt-4 space-y-1 border-t pt-4 text-sm tabular-nums">
+                <div className="flex justify-between gap-4"><dt>Học phí</dt><dd>{formatVND(course.price_vnd)}</dd></div>
+                <div className="flex justify-between gap-4"><dt>VAT {VAT_PERCENT}%</dt><dd>{formatVND(vatOf(course.price_vnd))}</dd></div>
+              </dl>
+            )}
             <div className="mt-4 flex items-center justify-between border-t pt-4">
               <span className="text-sm">Tổng thanh toán</span>
-              <span className="text-xl font-bold">{course.price_vnd ? formatVND(course.price_vnd) : "Miễn phí"}</span>
+              <span className="text-xl font-bold">{course.price_vnd ? formatVND(withVat(course.price_vnd)) : "Miễn phí"}</span>
             </div>
           </div>
         </Card>

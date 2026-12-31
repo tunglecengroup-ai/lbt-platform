@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { openPopup, Popup, useExitIntent } from "@/components/landing/exit-popup";
 import { formatVND } from "@/lib/utils";
+import { VAT_PERCENT, vatOf } from "@/lib/vat";
 import { answerOto } from "./actions";
 
 /** Đồng hồ giữ chỗ. Số giây do máy chủ tính; về 0 thì tải lại trang để hiện màn hết hạn. */
@@ -60,12 +61,14 @@ function DeclineButton() {
  * Ba ô chọn khóa mua thêm (cùng một giá) + popup hỏi lại. Popup hiện khi khách bấm không mua thêm,
  * hoặc khi khách có ý định thoát trang. Bấm từ chối trong popup mới ghi nhận là bỏ ưu đãi.
  */
-export function OtoAnswer({ orderId, options, price, baseTitle, baseAmount, seconds }: { orderId: string; options: OtoOption[]; price: number; baseTitle: string; baseAmount: number; seconds: number }) {
+export function OtoAnswer({ orderId, options, price, baseTitle, baseAmount, vat, seconds }: { orderId: string; options: OtoOption[]; price: number; baseTitle: string; baseAmount: number; vat: boolean; seconds: number }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const ask = () => openPopup(ref);
   useExitIntent(`combo-${orderId}`, ask);
   const choice = picked === null ? null : options[picked];
+  // Cộng VAT từng khoản rồi mới cộng lại, đúng cách máy chủ tính
+  const tax = vat ? vatOf(baseAmount) + (choice ? vatOf(price) : 0) : 0;
   return (
     <>
       <form action={answerOto}>
@@ -94,7 +97,8 @@ export function OtoAnswer({ orderId, options, price, baseTitle, baseAmount, seco
         <dl className="mt-5 space-y-1.5" aria-live="polite">
           <div className="flex justify-between gap-4"><dt>{baseTitle}</dt><dd className="shrink-0 tabular-nums">{formatVND(baseAmount)}</dd></div>
           {choice && <div className="flex justify-between gap-4"><dt>{choice.title}</dt><dd className="shrink-0 tabular-nums">{formatVND(price)}</dd></div>}
-          <div className="flex justify-between gap-4 border-t border-zinc-200 pt-2 text-lg font-bold"><dt>Tổng thanh toán</dt><dd className="shrink-0 tabular-nums">{formatVND(baseAmount + (choice ? price : 0))}</dd></div>
+          {vat && <div className="flex justify-between gap-4"><dt>VAT {VAT_PERCENT}%</dt><dd className="shrink-0 tabular-nums">{formatVND(tax)}</dd></div>}
+          <div className="flex justify-between gap-4 border-t border-zinc-200 pt-2 text-lg font-bold"><dt>Tổng thanh toán</dt><dd className="shrink-0 tabular-nums">{formatVND(baseAmount + (choice ? price : 0) + tax)}</dd></div>
         </dl>
         <div className="mt-6 space-y-2">
           <AddButton chosen={!!choice} />

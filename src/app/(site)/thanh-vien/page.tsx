@@ -7,6 +7,7 @@ import { TrackEvent } from "@/components/track-event";
 import { listPublishedPlans } from "@/lib/membership";
 import { listPublishedCourses } from "@/lib/courses";
 import { formatVND } from "@/lib/utils";
+import { vatNote } from "@/lib/vat";
 import { siteUrl } from "@/lib/site";
 
 // Lưu sẵn trên CDN cho nhanh; tự làm mới tối đa 5 phút/lần, sửa trong Admin thì làm mới ngay.
@@ -93,6 +94,7 @@ export default async function MembershipPage() {
                     <p className="text-muted-foreground text-sm line-through">{formatVND(p.compare_price_vnd)}</p>
                   )}
                   <p className="text-3xl font-bold">{formatVND(p.price_vnd)}</p>
+                  {vatNote(p.price_vnd) && <p className="text-muted-foreground text-sm">{vatNote(p.price_vnd)}</p>}
                   <p className="text-muted-foreground text-sm">cho {p.duration_days >= 365 ? "12 tháng" : `${p.duration_days} ngày`}</p>
                 </div>
                 <ul className="mt-6 flex-1 space-y-2.5 text-sm">

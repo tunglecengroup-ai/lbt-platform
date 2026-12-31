@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Crown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { getPlanBySlug } from "@/lib/membership";
 import { formatVND } from "@/lib/utils";
+import { VAT_PERCENT, vatNote, vatOf, withVat } from "@/lib/vat";
 import { CheckoutForm } from "../../../khoa-hoc/[slug]/mua/checkout-form";
 import { TrackEvent } from "@/components/track-event";
 
@@ -43,9 +44,15 @@ export default async function PlanCheckoutPage({ params }: PageProps<"/thanh-vie
               <li key={perk} className="flex gap-2"><Check className="text-success mt-0.5 size-4 shrink-0" /> {perk}</li>
             ))}
           </ul>
+          {vatNote(plan.price_vnd) && (
+            <dl className="mt-4 space-y-1 border-t pt-4 text-sm tabular-nums">
+              <div className="flex justify-between gap-4"><dt>Học phí</dt><dd>{formatVND(plan.price_vnd)}</dd></div>
+              <div className="flex justify-between gap-4"><dt>VAT {VAT_PERCENT}%</dt><dd>{formatVND(vatOf(plan.price_vnd))}</dd></div>
+            </dl>
+          )}
           <div className="mt-4 flex items-center justify-between border-t pt-4">
             <span className="text-sm">Tổng thanh toán</span>
-            <span className="text-xl font-bold">{plan.price_vnd ? formatVND(plan.price_vnd) : "Miễn phí"}</span>
+            <span className="text-xl font-bold">{plan.price_vnd ? formatVND(withVat(plan.price_vnd)) : "Miễn phí"}</span>
           </div>
         </Card>
       </div>

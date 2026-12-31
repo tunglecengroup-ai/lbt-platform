@@ -8,6 +8,7 @@ import { PostCard } from "@/components/post-card";
 import { listPublishedCourses } from "@/lib/courses";
 import { listFeaturedReviews, listPublishedPosts } from "@/lib/content";
 import { formatVND } from "@/lib/utils";
+import { vatNote } from "@/lib/vat";
 import { AUTHOR, SOCIALS, socialName, TRIAL_VIDEO, TRIAL_VIDEO_META, learnHref, marketingHref, youtubeIdFrom } from "@/lib/site";
 import { JsonLd } from "@/components/json-ld";
 import { faqLd, orgId, personId } from "@/lib/schema";
@@ -155,6 +156,7 @@ export default async function HomePage() {
                         <p className="text-muted-foreground text-xs line-through">{formatVND(c.compare_price_vnd)}</p>
                       )}
                       <p className="text-lg font-bold">{c.price_vnd ? formatVND(c.price_vnd) : "Miễn phí"}</p>
+                      {vatNote(c.price_vnd) && <p className="text-muted-foreground text-xs">{vatNote(c.price_vnd)}</p>}
                     </div>
                     <Button asChild size="sm">
                       <Link href={`/khoa-hoc/${c.slug}`}>Xem chi tiết</Link>

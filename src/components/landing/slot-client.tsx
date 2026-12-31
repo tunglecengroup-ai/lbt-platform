@@ -109,7 +109,7 @@ function Seats({ slots }: { slots: Slots | null }) {
   );
 }
 
-export function SlotTicket({ landingId, item, preview, price, after }: { landingId: string; item: TrackItem; preview?: boolean; price: string; after: string | null }) {
+export function SlotTicket({ landingId, item, preview, price, note, after }: { landingId: string; item: TrackItem; preview?: boolean; price: string; note?: string; after: string | null }) {
   const slots = useContext(SlotContext);
   const soldOut = !!slots && slots.sold >= slots.total;
   const allHeld = !!slots && !soldOut && slots.remaining === 0;
@@ -119,6 +119,7 @@ export function SlotTicket({ landingId, item, preview, price, after }: { landing
         <div>
           <p className="text-sm font-medium text-zinc-600">Học phí{slots && ` cho ${slots.total} người`}</p>
           <p className="text-[2.6rem] leading-none font-bold tracking-tight text-[#d92d20] tabular-nums sm:text-5xl">{price}</p>
+          {note && <p className="mt-1.5 text-sm text-zinc-700">{note}</p>}
         </div>
         {after && (
           <p className="pb-1 text-right text-sm text-zinc-600">

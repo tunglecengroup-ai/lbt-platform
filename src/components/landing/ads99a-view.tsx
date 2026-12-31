@@ -2,6 +2,7 @@ import type { LandingCtx } from "@/components/landing/landing-view";
 import { SlotCount, SlotExitPopup, SlotProvider, SlotTicket, StickyHold } from "@/components/landing/slot-client";
 import { TikTokPixel } from "@/components/analytics";
 import { formatVND } from "@/lib/utils";
+import { vatNote } from "@/lib/vat";
 
 /** Trang khóa mồi 99K có giữ chỗ (hoc.lebatung.com/l/ads99a). Giá + số suất lấy từ DB. */
 
@@ -51,6 +52,7 @@ export function Ads99aView({ ctx }: { ctx: LandingCtx }) {
       <div className="text-[#14213d]">
         <p className="bg-[#ffd23f] px-4 py-2.5 text-center text-sm font-bold">
           Học phí {formatVND(ctx.price)}
+          {vatNote(ctx.price) && <> ({vatNote(ctx.price).replace("Chưa", "chưa")})</>}
           <SlotCount />
         </p>
 
@@ -67,7 +69,7 @@ export function Ads99aView({ ctx }: { ctx: LandingCtx }) {
               <img src="/images/lbt-hero.webp" alt="Lê Bá Tùng cầm máy tính mở trình quản lý quảng cáo" width={964} height={900} className="mt-auto -mb-16 hidden w-[430px] self-center pt-8 lg:block" />
             </div>
             <div className="self-start">
-              <SlotTicket landingId={ctx.landingId} item={ctx.item} preview={ctx.preview} price={formatVND(ctx.price)} after={ctx.compare ? formatVND(ctx.compare) : null} />
+              <SlotTicket landingId={ctx.landingId} item={ctx.item} preview={ctx.preview} price={formatVND(ctx.price)} note={vatNote(ctx.price)} after={ctx.compare ? formatVND(ctx.compare) : null} />
             </div>
           </div>
         </section>

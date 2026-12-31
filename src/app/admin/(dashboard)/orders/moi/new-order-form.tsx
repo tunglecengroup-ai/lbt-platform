@@ -22,7 +22,7 @@ export function NewOrderForm({ items, channels }: { items: Item[]; channels: { v
           {items.map((i) => <option key={i.value} value={i.value}>{i.label} — {i.price.toLocaleString("vi-VN")} đ</option>)}
         </select>
       </Field>
-      <Field label="Số tiền (đ)" hint="Để trống = giá bán của khóa/gói"><input name="amount" inputMode="numeric" className={inputClass} /></Field>
+      <Field label="Số tiền (đ)" hint="Để trống = giá bán, từ 1/1/2027 tự cộng VAT 10%. Tự nhập = tổng tiền khách trả, đã gồm VAT"><input name="amount" inputMode="numeric" className={inputClass} /></Field>
       <Field label="Kênh nguồn">
         <select name="channel" defaultValue="" className={inputClass}>
           <option value="">Chưa rõ</option>

@@ -2,6 +2,7 @@ import { Check, X, ChevronDown, PlayCircle, Quote } from "lucide-react";
 import { linesOf, splitPair, type Block } from "@/lib/landing-blocks";
 import { youtubeIdFrom } from "@/lib/site";
 import { formatVND } from "@/lib/utils";
+import { vatNote } from "@/lib/vat";
 import type { TrackItem } from "@/lib/track";
 import type { ChapterWithLessons, ReviewRow } from "@/lib/types";
 import { Countdown, LandingCheckoutForm } from "./landing-client";
@@ -60,6 +61,7 @@ function Price({ ctx }: { ctx: LandingCtx }) {
       {off > 0 && <span className="text-xl text-zinc-400 line-through">{formatVND(ctx.compare!)}</span>}
       <span className="text-4xl font-extrabold text-[var(--lp)] md:text-5xl">{ctx.price ? formatVND(ctx.price) : "Miễn phí"}</span>
       {off > 0 && <span className="rounded-full bg-[var(--lp)] px-2.5 py-1 text-sm font-bold text-white">-{off}%</span>}
+      {vatNote(ctx.price) && <span className="w-full text-center text-sm opacity-80">{vatNote(ctx.price)}</span>}
     </div>
   );
 }

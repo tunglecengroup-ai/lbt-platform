@@ -218,7 +218,7 @@ export default async function TrialLandingPage() {
                     <Link href="#hoc-thu-dang-ky">Đăng ký học thử miễn phí</Link>
                   </Button>
                   <Button asChild variant="outline" className="h-11 border-white/30 bg-transparent px-6 text-white hover:bg-white/10">
-                    <Link href={`/khoa-hoc/${t.slug}`}>Xem giá trọn khóa{t.price ? ` · ${formatVND(t.price)}` : ""}</Link>
+                    <Link href={`/khoa-hoc/${t.slug}`}>Xem giá trọn khóa{t.price ? ` · ${formatVND(t.price)}${t.vatNote ? ` + VAT` : ""}` : ""}</Link>
                   </Button>
                 </div>
               </div>

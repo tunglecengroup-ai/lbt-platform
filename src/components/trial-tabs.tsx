@@ -86,6 +86,7 @@ export function TrialTabs({ courses, registerBase, loginBase }: { courses: Trial
             Mở trọn khóa:{" "}
             {c.comparePrice && c.comparePrice > c.price && <span className="text-muted-foreground mr-1 line-through">{formatVND(c.comparePrice)}</span>}
             <b>{formatVND(c.price)}</b>{" "}
+            {c.vatNote && <span className="text-muted-foreground">({c.vatNote.replace("Chưa", "chưa")}) </span>}
             <Link href={`/khoa-hoc/${c.slug}`} className="text-primary font-medium hover:underline">Xem chi tiết</Link>
           </p>
         </div>

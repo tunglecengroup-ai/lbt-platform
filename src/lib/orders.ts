@@ -6,6 +6,7 @@ import type { CourseRow, OrderRow } from "@/lib/types";
 import { enqueueAutomation, stopAutomation } from "@/lib/automation";
 import { getPlanBySlug, grantMembership, PLAN_COLUMNS, type MembershipPlan } from "@/lib/membership";
 import { formatVND } from "@/lib/utils";
+import { withVat } from "@/lib/vat";
 import { sendMetaPurchase } from "@/lib/meta-capi";
 import { orderSourceColumns } from "@/lib/attribution";
 import { channelFromSource, type Attribution } from "@/lib/channels";
@@ -18,7 +19,10 @@ export async function createOrder(input: {
   courseId?: string | null;
   planId?: string | null;
   itemTitle?: string;
+  /** Giá niêm yết chưa VAT; hàm này tự cộng VAT khi tới ngày áp dụng */
   amount: number;
+  /** Số tiền đã chốt với khách (admin tự nhập): giữ nguyên, không cộng thêm VAT */
+  amountIsFinal?: boolean;
   name: string;
   email: string;
   phone: string;
@@ -42,7 +46,7 @@ export async function createOrder(input: {
         code: newOrderCode(),
         course_id: input.courseId ?? null,
         plan_id: input.planId ?? null,
-        amount_vnd: input.amount,
+        amount_vnd: input.amountIsFinal ? input.amount : withVat(input.amount),
         customer_name: input.name,
         customer_email: normEmail(input.email),
         customer_phone: input.phone,

@@ -86,7 +86,8 @@ export async function adminCreateOrder(_prev: NewOrderState, form: FormData): Pr
   if (!it) return { error: "Không tìm thấy khóa học / gói" };
   const title = "title" in it ? (it.title as string) : (it.name as string);
   // Nhân viên tạo đơn: luôn theo giá niêm yết, không tự đặt giá
-  const amount = actor.role !== "staff" && str(form, "amount") ? money(form, "amount") : (it.price_vnd as number);
+  const typed = actor.role !== "staff" && !!str(form, "amount");
+  const amount = typed ? money(form, "amount") : (it.price_vnd as number);
   const channel = str(form, "channel") as Channel;
 
   const order = await createOrder({
@@ -94,6 +95,7 @@ export async function adminCreateOrder(_prev: NewOrderState, form: FormData): Pr
     planId: isPlan ? itemId : null,
     itemTitle: title,
     amount,
+    amountIsFinal: typed,
     name,
     email,
     phone,

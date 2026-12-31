@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { bankInfo, isBankConfigured, vietQrUrl } from "@/lib/payment";
 import { formatVND } from "@/lib/utils";
+import { splitVat, VAT_PERCENT } from "@/lib/vat";
 import type { OrderRow } from "@/lib/types";
 import { CopyValue, PaidPanel, PaymentWatcher } from "./order-client";
 import { TrackEvent } from "@/components/track-event";
@@ -90,12 +91,13 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
       <main className="mx-auto max-w-3xl px-4 py-6 md:py-10">
         {tracking}
         <HoldBar seconds={hold} slots={slots} />
-        <OtoPanel orderId={order.id} baseTitle={base?.title ?? ""} baseAmount={order.amount_vnd} offer={offer} seconds={hold} />
+        <OtoPanel orderId={order.id} baseTitle={base?.title ?? ""} baseAmount={order.amount_vnd} offer={offer} seconds={hold} createdAt={order.created_at} />
       </main>
     );
   }
 
   const bank = bankInfo();
+  const tax = splitVat(order.amount_vnd, order.created_at);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 md:py-12">
@@ -121,6 +123,13 @@ export default async function OrderPage({ params }: PageProps<"/don-hang/[id]">)
 
         <div className="space-y-3 text-sm">
           <p className="font-medium">{course?.title}</p>
+          {tax && (
+            <dl className="space-y-1 tabular-nums">
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Học phí</dt><dd>{formatVND(tax.net)}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">VAT {VAT_PERCENT}%</dt><dd>{formatVND(tax.vat)}</dd></div>
+              <div className="flex justify-between gap-4 font-semibold"><dt>Tổng thanh toán</dt><dd>{formatVND(order.amount_vnd)}</dd></div>
+            </dl>
+          )}
           <dl className="divide-y rounded-lg border">
             <Row label="Ngân hàng" value={bank.bankId} />
             <Row label="Số tài khoản" value={bank.accountNo} copy />
