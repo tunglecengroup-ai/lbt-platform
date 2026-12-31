@@ -103,7 +103,7 @@ export function Analytics() {
       {PIXEL_ID && consent === "granted" && <Script id="fb-pixel" strategy="afterInteractive">{PIXEL_INIT}</Script>}
 
       {consent === null && (
-        <div role="dialog" aria-label="Đồng ý cookie" className="bg-card fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-xl border p-4 shadow-lg md:inset-x-auto md:right-4 md:left-4">
+        <div role="dialog" aria-label="Đồng ý cookie" className="bg-card fixed inset-x-3 bottom-20 z-[55] mx-auto max-w-xl rounded-xl border p-4 shadow-lg md:inset-x-auto md:right-4 md:left-4">
           <p className="text-sm">
             Chúng tôi dùng cookie để đo lường và cải thiện quảng cáo (Google Analytics, Meta Pixel, TikTok Pixel). Bạn đồng ý chứ?
           </p>
